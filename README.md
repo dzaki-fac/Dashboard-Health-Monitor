@@ -11,21 +11,37 @@ npm install
 npm run dev        # buka http://localhost:5173
 ```
 
+Tiga entry terpisah (dashboard asli tidak memuat Supabase):
+
+| URL | Isi |
+|---|---|
+| `/` | Dashboard publik (Overview, Analisis Wilayah, Kualitas Data, Metodologi) |
+| `/testing.html` | Modul pengujian kinerja Level 4 (5 task + SUS) untuk responden |
+| `/admin.html` | Panel penguji: rekap, detail, kecualikan/hapus, ekspor CSV |
+
+Modul pengujian tetap berjalan **tanpa Supabase** (mode lokal, data disimpan di
+browser + bisa diekspor CSV). Untuk mode server, lihat
+[Supabase](#supabase-penyimpanan-hasil-pengujian).
+
 Perintah lain:
 
 ```bash
-npm test           # unit test + test integrasi dataset (vitest, 38 test)
+npm test           # unit test + test integrasi dataset + modul pengujian (vitest)
 npm run build      # build produksi (tsc + vite build)
 npm run preview    # pratinjau hasil build
 ```
 
 ## Tech stack
 
-React 19 + Vite + TypeScript · Tailwind CSS v4 · Recharts · Leaflet + React Leaflet · Lucide React · Papa Parse · Vitest.
+React 19 + Vite + TypeScript · Tailwind CSS v4 · Recharts · Leaflet + React Leaflet · Lucide React · Papa Parse · Vitest. Modul pengujian menambahkan **`@supabase/supabase-js`** (hanya dimuat oleh `/testing.html` dan `/admin.html`).
 
 ## Struktur folder
 
 ```text
+index.html                            # entry dashboard publik
+testing.html                          # entry modul pengujian (responden)
+admin.html                            # entry panel penguji
+supabase/migrations/0001_testing.sql   # skema + RLS (jalankan sekali)
 src/
 ├── components/
 │   ├── layout/Header.tsx            # header + navigasi 4 halaman
@@ -38,20 +54,40 @@ src/
 │   │   ├── CompositionChart.tsx     # CBQ 4 — 100% stacked (tanpa Posyandu)
 │   │   └── QualityHeatmap.tsx       # CBQ 5 — heatmap kualitas data
 │   ├── map/ChoroplethMap.tsx        # choropleth 27 kab/kota (Leaflet)
+│   ├── testing/                     # komponen khusus modul pengujian
+│   │   ├── IdentityForm.tsx         # Nama + NIM
+│   │   ├── IntroScreen.tsx          # ringkasan dashboard + peraturan uji
+│   │   ├── TaskPanel.tsx            # soal, jawaban, Mulai/Kirim/Menyerah
+│   │   ├── SearchSelect.tsx         # dropdown dengan pencarian + badge Kab./Kota
+│   │   ├── SusForm.tsx              # 10 pernyataan SUS (Likert 1–5)
+│   │   ├── TestingHeader.tsx        # navbar tiruan (non-aktif)
+│   │   └── ThankYouScreen.tsx
 │   └── ui/primitives.tsx            # Card, Badge, tooltip, loading/error/empty state
 ├── hooks/
 │   ├── useDataset.ts                # memuat CSV + GeoJSON, state loading/error
-│   └── useFilters.tsx               # konteks filter global + cakupan turunannya
+│   ├── useFilters.tsx               # konteks filter global + cakupan turunannya
+│   ├── useTestingSession.ts         # state 5 task, timer, grader, resume
+│   └── useAdminAuth.ts              # login Supabase untuk penguji
 ├── lib/
 │   ├── dataLoader.ts                # parse CSV, validasi kolom, normalisasi GeoJSON
 │   ├── aggregations.ts              # agregasi berkontrak kelengkapan + CBQ 1-5
 │   ├── kpiCalculations.ts           # 5 KPI scorecard
 │   ├── format.ts                    # formatter angka & skala warna
+│   ├── testingTasks.ts              # 5 soal + kunci jawaban (dihitung dari CSV)
+│   ├── testingGrade.ts              # parser angka + penilaian + syarat filter
+│   ├── sus.ts                       # 10 item baku + rumus Brooke
+│   ├── testingSummarize.ts          # completion / time-on-task / SUS per task
+│   ├── testingStore.ts              # insert/select/exclude/delete Supabase + buffer
+│   ├── testingDraft.ts              # progres di localStorage (tahan refresh)
+│   ├── testingExport.ts             # generator CSV
+│   ├── supabaseClient.ts            # client lazy (null bila env kosong)
 │   └── __tests__/                   # unit test + test integrasi dataset aktual
-├── pages/                           # Overview, Region, Quality, Methodology
+├── pages/                           # Overview, Region, Quality, Methodology, Testing, Admin
 ├── data/
 │   ├── healthcare_dashboard_ready.csv   # dataset hasil cleaning (945 baris)
 │   └── jabar_kabkota.geojson            # batas 27 kab/kota (properti KDPKAB/WADMKK)
+├── testing/main.tsx                 # entry modul pengujian
+├── admin/main.tsx                   # entry panel penguji
 ├── types/index.ts
 ├── App.tsx
 └── main.tsx
@@ -160,12 +196,147 @@ ada di halaman **Metodologi** di dalam aplikasi.
 
 ## Test
 
-`npm test` menjalankan 38 test (vitest) yang mencakup 8 kasus wajib:
+`npm test` menjalankan test (vitest) yang mencakup 8 kasus wajib agregasi:
 (1) data lengkap, (2) sebagian NaN, (3) seluruh NaN → value null bukan 0,
 (4) dasar growth = 0 → N/A + alasan, (5) ranking nilai seri, (6) wilayah tidak
 ada di GeoJSON, (7) dataset kosong, (8) filter tanpa hasil — plus test
 **integrasi terhadap CSV & GeoJSON aktual** (945 baris; distribusi status;
 Posyandu 2019 null; join 27/27 cocok; growth per jenis).
+
+Test modul pengujian mengunci kunci jawaban terhadap dataset asli (bila CSV
+diganti, test gagal — bukan diam-diam salah menilai):
+
+- **Ground truth**: T1 Kab. Bogor 5.284 · T2 RS Khusus 2023 = 56 · T3 peringkat 4
+  = Kab. Sukabumi 3.635 · T4 Garut 2022 = 9,46% / 90,54% · T5 Puskesmas +3,46%.
+  Termasuk penanda wilayah kembar Kabupaten/Kota (Bogor, Sukabumi, Bandung,
+  Tasikmalaya, Cirebon, Bekasi).
+- **Penilaian**: parser angka menerima `9,5` / `9.46` / `5.284` / `90,5%` tetapi
+  menolak `abc123`; toleransi tampilan ±0,2 persen dan ±0,5 unit; Kabupaten
+  Sukabumi (3202) tidak lolos bila yang dipilih Kota Sukabumi (3272).
+- **SUS**: rumus Brooke, termasuk perilaku straight-lining (semua 5 → 50).
+- **Ringkasan & CSV**: pembagian nol menghasilkan `null` (bukan 0), sesi yang
+  dikecualikan tidak masuk rekap, satu baris CSV per task.
+
+## Modul Pengujian Kinerja (Level 4)
+
+Implementasi **Munzner Level 4** / *task-based usability testing* + System Usability
+Scale, sesuai lembar praktikum. **Level 3 (Fleiss' κ) tidak diimplementasikan.**
+
+| Aspek | Isi |
+|---|---|
+| Responden | N = 20, identitas **Nama + NIM** |
+| Persona | **Tidak dibagi** (keputusan lisan dosen) — 5 task identik untuk semua |
+| Task | 5 task, satu per diagram; timer *idle → Mulai → Kirim*; tombol **Menyerah** |
+| Target | Completion Rate ≥ 90% · Time-on-Task ≤ 30 s · SUS ≥ 75 |
+| SUS | 10 pernyataan baku, Likert 1–5, rumus Brooke, skor 0–100 |
+
+> **Catatan Luaran #2** (tabel komparasi antar persona) **ditiadakan** karena
+> pembagian persona tidak dipakai — atas keputusan lisan dosen pengampu.
+
+### Kunci jawaban (dihitung dari CSV saat runtime)
+
+| Task | Diagram | Kunci jawaban |
+|---|---|---|
+| T1 | Peta sebaran 2024 | Kab. Bogor (3201) · **5.284** unit |
+| T2 | Tren 2018–2024 | **2023** · **56** unit (RS Khusus — minimum unik; RS Umum tidak dipakai karena 2019 parsial) |
+| T3 | Peringkat wilayah 2024 | **Kab. Sukabumi** (3202) · **3.635** unit (peringkat 4 tertinggi) |
+| T4 | Stacked bar Garut 2022 | **9,5%** RS Umum · **90,5%** Puskesmas (Posyandu dikecualikan dari chart) |
+| T5 | Pertumbuhan Puskesmas | **3,5%** (1.069 → 1.106 = 3,46%) |
+
+Penilaian toleran terhadap pembulatan tampilan (1 desimal): `9,5` dan `9,46`
+sama-sama benar. **Riwayat salah klik (error count) sengaja ditunda** — kolom
+`error_count` sudah ada di kunci JSON tetapi bernilai `null`.
+
+### Pencegahan salah pilih Kabupaten/Kota
+
+Enam pasangan wilayah bernama kembar (Bogor, Sukabumi, Bandung, Tasikmalaya,
+Cirebon, Bekasi). Dropdown memberi **badge `KAB.` / `KOTA`**, memunculkan
+**kedua** opsi saat dicari, dan menampilkan peringatan inline. Penilaian tetap
+jujur: kode berbeda = salah.
+
+### Tahan refresh
+
+Progres disimpan di `localStorage` setiap state berubah. Refresh saat timer
+berjalan menandai task itu **terputus** (`interrupted`, dihitung gagal) dan
+melanjutkan ke task berikutnya — persis aturan di layar pengantar. Jumlah
+interupsi ikut tersimpan dan tampil di panel admin.
+
+## Supabase (penyimpanan hasil pengujian)
+
+Modul tetap berjalan tanpa Supabase. Untuk menyimpan terpusat:
+
+1. Buat project gratis di [supabase.com](https://supabase.com).
+2. Buka **SQL Editor**, tempel seluruh isi
+   `supabase/migrations/0001_testing.sql`, lalu **Run**.
+3. **Authentication → Users → Add user**: buat akun penguji (email + password).
+4. Ganti email contoh di dalam migrasi (`testing_admins`) dengan email penguji
+   tersebut, lalu jalankan ulang baris `insert` itu saja.
+5. Salin `.env.example` → `.env.local` dan isi:
+
+   ```ini
+   VITE_SUPABASE_URL=https://<project>.supabase.co
+   VITE_SUPABASE_ANON_KEY=<anon public key>
+   ```
+
+6. Jalankan ulang `npm run dev`. Badge di kanan atas berubah menjadi
+   **"Supabase tersambung"**.
+
+**Keamanan (RLS, bukan kunci rahasia):**
+
+- `anon` **hanya boleh INSERT** — tidak bisa membaca, mengubah, atau menghapus.
+  Anon key aman berada di bundle karena itu memang kunci publik.
+- Hanya email di tabel `testing_admins` yang boleh `select`/`update`/`delete`.
+  Fungsi `is_testing_admin()` memakai `SECURITY DEFINER`, tanpa itu RLS akan
+  memblokir pembacaan tabel admin sendiri dan seluruh policy jadi mati.
+- **Jangan pernah** menaruh `service_role` key di `.env.local` aplikasi ini.
+
+**Buffer & pemulihan:** setiap sesi ditulis ke `localStorage` sebelum request;
+bila insert gagal (jaringan lab putus / Supabase pause), data tetap ada dan
+tombol **Sinkronkan** di panel admin mengirim ulang. Ekspor CSV selalu tersedia
+sebagai cadangan. Bila server tetap tidak terjangkau, layar penutup responden
+menampilkan tombol **Unduh jawaban (JSON)** — berkas itu dikirim manual ke
+penguji (WhatsApp/email) lalu diimpor di panel admin (**Impor JSON**).
+
+## Panel Admin (`/admin.html`)
+
+Dua mode:
+
+| Env Supabase | Perilaku |
+|---|---|
+| terisi | Login akun penguji (hanya email di `testing_admins`), data dibaca terpusat |
+| kosong | **Mode lokal** tanpa login: hanya menampilkan sesi yang ada di browser penguji + **Impor JSON** dari perangkat responden. Kecualikan/hapus nonaktif karena tidak ada server. |
+
+Mode server berisi:
+
+- **Rekap**: Completion Rate, Time-on-Task (rata-rata ± SD), Skor SUS, masing-masing
+  dengan ✓/✗ terhadap target, plus rincian per task.
+- **Tabel sesi**: cari NIM/nama, status per task (benar / salah / menyerah /
+  terputus), durasi, SUS, penanda ⚠ mencurigakan (SUS < 50, 0 task benar,
+  ≥ 3 menyerah, satu task > 90 s, ≥ 2 interupsi).
+- **Kecualikan** (soft delete, alasan wajib, bisa dibuka kembali) — baris hilang
+  dari rekap & CSV tetapi tetap tersimpan sebagai audit.
+- **Hapus permanen** — khusus salah input berat, wajib mengetik ulang NIM.
+- **Ekspor CSV**: data aktif saja, atau termasuk yang dikecualikan. Satu baris
+  per task, memuat jawaban, kunci jawaban, snapshot filter, dan skor SUS.
+
+## Deploy gratis
+
+**Vercel / Netlify** (disarankan):
+
+| Pengaturan | Nilai |
+|---|---|
+| Build command | `npm run build` |
+| Output directory | `dist` |
+| Env vars | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` |
+
+Build menghasilkan `dist/index.html`, `dist/testing.html`, `dist/admin.html`, jadi
+ketiga halaman langsung tersedia di root domain: `/`, `/testing.html`,
+`/admin.html`. Hosting statis lain (GitHub Pages, Cloudflare Pages) juga bisa,
+tetapi bila diletakkan di sub-path perlu `base` di `vite.config.ts`.
+
+Sebelum sesi pengujian: buka dashboard sekali agar Supabase tidak dalam keadaan
+pause (free tier berhenti setelah ±7 hari idle), dan pastikan tile peta dapat
+diakses (butuh internet).
 
 ## Keterbatasan
 
@@ -196,7 +367,7 @@ Posyandu 2019 null; join 27/27 cocok; growth per jenis).
 | Mantra Shneiderman berfungsi | ✅ |
 | Responsif (grid Tailwind, desktop-first) | ✅ |
 | Data tidak lengkap diberi penjelasan (badge + tooltip + alasan N/A) | ✅ |
-| Test KPI dijalankan dan dilaporkan (38/38 lulus) | ✅ |
+| Test KPI + modul pengujian (96/96 lulus) | ✅ |
 
 ## Tim
 
