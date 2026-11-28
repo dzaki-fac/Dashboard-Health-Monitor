@@ -429,8 +429,8 @@ export function AdminPage({
           <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
             <strong>Mode lokal</strong> — Supabase belum dikonfigurasi, jadi halaman ini hanya
-            menampilkan sesi yang tersimpan di browser penguji ini. Kumpulkan berkas
-            <strong>JSON</strong> dari perangkat responden lewat tombol <strong>Impor JSON</strong>.
+            menampilkan sesi yang tersimpan di browser penguji ini. Kumpulkan berkas{' '}
+            <strong>JSON</strong> dari perangkat responden lewat tombol <strong>Impor JSON</strong>.{' '}
             Untuk data terpusat + login, isi <code>VITE_SUPABASE_URL</code> dan{' '}
             <code>VITE_SUPABASE_ANON_KEY</code>.
           </span>
