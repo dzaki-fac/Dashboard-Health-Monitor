@@ -292,7 +292,9 @@ export function useTestingSession(
   /* ------------------------------ guard ------------------------------ */
 
   const startSession = useCallback(() => {
-    if (nama.trim() === '' || nim.trim() === '') return
+    // NIM wajib 14 digit angka; komponen form juga menegakkan ini, guard di
+    // sini menjaga jalur lain (mis. draft lama dengan NIM pendek).
+    if (nama.trim() === '' || !/^\d{14}$/.test(nim.trim())) return
     setStartedAt(new Date().toISOString())
     setInterruptions(0)
     setNotice(null)

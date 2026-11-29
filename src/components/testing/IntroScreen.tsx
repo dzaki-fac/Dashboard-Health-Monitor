@@ -4,39 +4,38 @@ const DASHBOARD_POINTS = [
   {
     icon: BarChart3,
     title: 'Apa yang ditampilkan',
-    body: 'Jumlah fasilitas kesehatan (RS Umum, RS Khusus, RS Bersalin, Puskesmas, Posyandu) di 27 kabupaten/kota Jawa Barat, tahun 2018–2024. Sumber: Dinas Kesehatan Provinsi Jawa Barat.',
+    body: 'Jumlah fasilitas kesehatan (RS Umum, RS Khusus, RS Bersalin, Puskesmas, Posyandu) di 27 kabupaten/kota Jawa Barat pada tahun 2018 sampai 2024. Sumber datanya Dinas Kesehatan Provinsi Jawa Barat.',
   },
   {
     icon: BarChart3,
     title: 'Peta sebaran',
-    body: 'Warna biru makin pekat = jumlah fasilitas makin banyak. Klik wilayah pada peta untuk memfilter seluruh dashboard.',
+    body: 'Warna biru yang makin pekat menandakan jumlah fasilitas yang makin banyak. Klik wilayah pada peta untuk memfilter seluruh dashboard.',
   },
   {
     icon: BarChart3,
     title: 'Grafik tren',
-    body: 'Lima panel kecil, satu panel per jenis fasilitas, masing-masing dengan skala Y sendiri. Bandingkan arah dan pola, bukan tinggi antar panel.',
+    body: 'Lima panel kecil, satu panel untuk setiap jenis fasilitas, dan masing-masing punya skala Y sendiri. Bandingkan arah serta polanya, bukan tinggi antar panel.',
   },
   {
     icon: ListChecks,
-    title: 'Peringkat & komposisi',
-    body: 'Peringkat wilayah memakai batang horizontal (Top 5/10/Semua, Tertinggi/Terendah). Komposisi berupa 100% stacked bar tanpa Posyandu, karena jumlahnya jauh lebih besar dan menutupi jenis lain.',
+    title: 'Peringkat dan komposisi',
+    body: 'Peringkat wilayah memakai batang horizontal (Top 5, Top 10, Semua, Tertinggi, Terendah). Komposisi berupa 100% stacked bar tanpa Posyandu, karena jumlah Posyandu jauh lebih besar dan menutupi jenis lain.',
   },
   {
     icon: BarChart3,
-    title: 'Pertumbuhan & filter',
-    body: 'Pertumbuhan = persentase perubahan jumlah fasilitas 2018 → 2024 per jenis. Filter global (tahun fokus, jenis fasilitas, kabupaten/kota, tombol Reset) memengaruhi semua komponen.',
+    title: 'Pertumbuhan dan filter',
+    body: 'Pertumbuhan adalah persentase perubahan jumlah fasilitas dari 2018 ke 2024 untuk setiap jenis. Filter global (tahun fokus, jenis fasilitas, kabupaten/kota, dan tombol Reset) memengaruhi semua komponen.',
   },
 ]
 
 const RULES = [
-  'Kerjakan sendiri. Penguji mendampingi hanya untuk mengawasi, bukan membantu menjawab — jangan bertanya jawaban atau mencari di internet.',
-  'Disarankan mengerjakan di laptop, bukan ponsel: peta dan lima panel tren jauh lebih jelas di layar lebar (saran, bukan keharusan).',
-  'Jangan refresh atau menutup tab saat task berjalan - task itu ditandai terputus dan dihitung salah, lalu pengujian lanjut ke task berikutnya.',
-  'Setiap task: baca soal dengan tenang (timer belum berjalan), lalu tekan Mulai. Timer berhenti saat Kirim.',
-  'Target waktu ≤ 30 detik per task. Melebihi target dicatat, bukan berarti otomatis gagal.',
-  'Jika tidak tahu jawabannya, boleh menyerah — tidak ada sanksi nilai, dan Anda tetap lanjut ke task berikutnya.',
-  'Baca baik-baik nama wilayah. Ada Kabupaten dan Kota dengan nama mirip (mis. Kabupaten Sukabumi vs Kota Sukabumi, Kabupaten Bogor vs Kota Bogor) — nilainya sangat berbeda.',
-  'Setelah 5 task, Anda mengisi 10 pernyataan SUS (skala 1–5) tentang pengalaman memakai dashboard ini.',
+  'Disarankan mengerjakan di laptop, bukan ponsel, karena peta dan lima panel tren jauh lebih jelas di layar lebar. Ini saran, bukan keharusan.',
+  'Jangan refresh atau menutup tab saat task berjalan. Task itu ditandai terputus dan dihitung salah, lalu pengujian lanjut ke task berikutnya.',
+  'Setiap task: baca soal dengan tenang karena timer belum berjalan, lalu tekan Mulai. Timer berhenti saat Kirim.',
+  'Target waktu maksimal 30 detik per task. Melebihi target akan dicatat, tetapi tidak otomatis dianggap gagal.',
+  'Jika tidak tahu jawabannya, boleh menyerah. Tidak ada sanksi nilai dan Anda tetap lanjut ke task berikutnya.',
+  'Baca baik-baik nama wilayah. Ada Kabupaten dan Kota dengan nama mirip, misalnya Kabupaten Sukabumi dan Kota Sukabumi. Nilainya sangat berbeda.',
+  'Setelah 5 task, Anda mengisi 10 pernyataan SUS dengan skala 1 sampai 5 tentang pengalaman memakai dashboard ini.',
 ]
 
 /**
@@ -51,12 +50,12 @@ export function IntroScreen({ nama, onStart }: { nama: string; onStart: () => vo
           Pengujian Kinerja Dashboard · ISO 9241-11
         </p>
         <h2 className="mt-1 text-lg font-bold text-slate-900">
-          Halo, {nama || 'Responden'} — baca sebentar, lalu mulai
+          Halo, {nama || 'Responden'}. Baca sebentar, lalu mulai
         </h2>
         <p className="mt-1 text-sm text-slate-600">
           Anda akan menyelesaikan <strong>5 task</strong> yang masing-masing memakai satu
-          diagram pada dashboard, lalu mengisi <strong>10 pernyataan SUS</strong>.
-          Total sekitar 10–15 menit.
+          diagram pada dashboard, lalu mengisi <strong>10 pernyataan SUS</strong>. Total
+          sekitar 10 sampai 15 menit.
         </p>
       </header>
 
@@ -66,8 +65,8 @@ export function IntroScreen({ nama, onStart }: { nama: string; onStart: () => vo
         </h3>
         <p className="mt-2 text-xs leading-relaxed text-slate-600">
           <strong>Jabar Health Monitor</strong> menampilkan jumlah fasilitas kesehatan di
-          27 kabupaten/kota Jawa Barat, tahun 2018–2024. Sumber data: Dinas Kesehatan
-          Provinsi Jawa Barat.
+          27 kabupaten/kota Jawa Barat dari tahun 2018 sampai 2024. Sumber datanya Dinas
+          Kesehatan Provinsi Jawa Barat.
         </p>
         <ul className="mt-3 space-y-2.5">
           {DASHBOARD_POINTS.map((p) => (
@@ -95,7 +94,7 @@ export function IntroScreen({ nama, onStart }: { nama: string; onStart: () => vo
         </ol>
         <p className="mt-3 rounded-md border border-amber-300 bg-white/70 px-2 py-1.5 text-[11px] text-amber-800">
           ⚠ Ada wilayah bernama <strong>Kabupaten</strong> dan <strong>Kota</strong> dengan
-          nama yang mirip. Pastikan yang Anda pilih benar-benar sesuai soal.
+          nama yang mirip. Pastikan wilayah yang Anda pilih benar-benar sesuai soal.
         </p>
       </section>
 
@@ -105,7 +104,7 @@ export function IntroScreen({ nama, onStart }: { nama: string; onStart: () => vo
           onClick={onStart}
           className="rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-800"
         >
-          Saya sudah membaca — Mulai
+          Saya sudah membaca, mulai
         </button>
       </div>
     </div>
