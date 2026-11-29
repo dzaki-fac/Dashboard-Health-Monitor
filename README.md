@@ -286,7 +286,9 @@ Modul tetap berjalan tanpa Supabase. Untuk menyimpan terpusat:
 
 1. Buat project gratis di [supabase.com](https://supabase.com).
 2. Buka **SQL Editor**, tempel seluruh isi
-   `supabase/migrations/0001_testing.sql`, lalu **Run**.
+   `supabase/migrations/0001_testing.sql`, lalu **Run**. Project yang sudah
+   pernah memakai versi lama cukup menjalankan `0003_insert_authenticated.sql`
+   (menambah izin INSERT untuk role `authenticated`).
 3. **Authentication → Users → Add user**: buat akun penguji (email + password).
 4. Ganti email contoh di dalam migrasi (`testing_admins`) dengan email penguji
    tersebut, lalu jalankan ulang baris `insert` itu saja.
@@ -307,10 +309,18 @@ Modul tetap berjalan tanpa Supabase. Untuk menyimpan terpusat:
 - **GRANT tabel wajib** dan terpisah dari RLS. RLS hanya menyaring baris;
   Postgres memeriksa GRANT lebih dulu, jadi tanpa `grant insert ... to anon`
   insert responden gagal `42501 permission denied` walaupun policy-nya benar.
-  Sudah termasuk di `0001_testing.sql`; project lama pakai `0002_grants.sql`.
+  Sudah termasuk di `0001_testing.sql`; project lama pakai `0002_grants.sql`
+  lalu `0003_insert_authenticated.sql`.
+- **Insert responden memakai client anon terpisah** (`getSupabaseAnon`).
+  Halaman pengujian dan admin satu origin, jadi client yang menyimpan sesi
+  login penguji akan mengirim insert sebagai role `authenticated`. Dulu itu
+  membuat penyimpanan gagal hanya di browser yang pernah login admin, sehingga
+  gejalanya "kadang masuk, kadang tidak". Jangan satukan kedua client itu.
 - Hanya email di tabel `testing_admins` yang boleh `select`/`update`/`delete`.
   Fungsi `is_testing_admin()` memakai `SECURITY DEFINER`, tanpa itu RLS akan
   memblokir pembacaan tabel admin sendiri dan seluruh policy jadi mati.
+  Kalau panel admin kosong padahal data masuk, periksa email Anda di tabel itu;
+  panel akan menampilkan spanduk merah bila akun belum terdaftar.
 - **Jangan pernah** menaruh `service_role` key di `.env.local` aplikasi ini.
 
 **Buffer & pemulihan:** setiap sesi ditulis ke `localStorage` sebelum request;
@@ -341,6 +351,13 @@ Mode server berisi:
 - **Hapus permanen** — khusus salah input berat, wajib mengetik ulang NIM.
 - **Ekspor CSV**: data aktif saja, atau termasuk yang dikecualikan. Satu baris
   per task, memuat jawaban, kunci jawaban, snapshot filter, dan skor SUS.
+- **Detail per responden**: klik ID sesi untuk membuka rincian lengkap, yaitu
+  tanggal mulai/selesai, durasi, jumlah task benar, skor SUS, dan jumlah
+  interupsi. Setiap task menampilkan soal, jawaban, kunci jawaban, durasi
+  terhadap target 30 s, snapshot filter, serta alasan penilaian dalam bentuk
+  yang terbaca (`Kab. Bogor (3201) · 5.284 unit`, bukan JSON). Sepuluh
+  pernyataan SUS juga ditampilkan beserta jawabannya. Tersedia tombol
+  **Salin detail** (teks siap tempel) dan **Unduh sesi (JSON)**.
 
 ## Deploy gratis
 

@@ -9,9 +9,11 @@ import {
   LogOut,
   ShieldAlert,
   AlertTriangle,
+  Copy,
+  Check,
 } from 'lucide-react'
 import { activeSessions, summarize } from '../lib/testingSummarize'
-import { sessionsToCsv, downloadCsv, parseSessionsJson } from '../lib/testingExport'
+import { sessionsToCsv, downloadCsv, parseSessionsJson, downloadText, sessionsToJson } from '../lib/testingExport'
 import {
   listSessions,
   excludeSession,
@@ -20,7 +22,17 @@ import {
   readPending,
   writePending,
   syncPending,
+  countSessions,
 } from '../lib/testingStore'
+import {
+  formatDateTime,
+  formatSpan,
+  num,
+  sessionDetailText,
+  sessionTaskDetails,
+  susDetail,
+} from '../lib/testingDetail'
+import { getSupabase } from '../lib/supabaseClient'
 import { SUS_MIN_SCORE } from '../lib/sus'
 import { TARGET_SEC } from '../lib/testingTasks'
 import type { TestingSession } from '../types/testing'
@@ -128,6 +140,158 @@ function SummaryCards({ sessions }: { sessions: TestingSession[] }) {
             ))}
           </tbody>
         </table>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Detail lengkap satu responden: ringkasan, kelima task beserta soal,
+ * jawaban, kunci, dan sepuluh pernyataan SUS. Tombol salin/unduh memudahkan
+ * penguji memindahkan isinya ke laporan tanpa membaca JSON mentah.
+ */
+function SessionDetail({ s }: { s: TestingSession }) {
+  const [copied, setCopied] = useState(false)
+  const tasks = useMemo(() => sessionTaskDetails(s), [s])
+  const sus = useMemo(() => susDetail(s), [s])
+  const success = s.tasks.filter((t) => t.isSuccess).length
+
+  const tone: Record<string, string> = {
+    benar: 'bg-green-100 text-green-700',
+    salah: 'bg-red-100 text-red-700',
+    menyerah: 'bg-slate-200 text-slate-600',
+    terputus: 'bg-red-200 text-red-800',
+  }
+
+  const onCopy = async () => {
+    const text = sessionDetailText(s)
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch {
+      window.alert('Browser menolak akses clipboard. Gunakan tombol Unduh JSON.')
+    }
+  }
+
+  return (
+    <div className="mt-2 space-y-2 rounded-lg bg-white p-2.5 ring-1 ring-slate-200">
+      <div className="grid gap-1 text-[11px] text-slate-600 sm:grid-cols-2">
+        <p>
+          <span className="text-slate-400">Mulai:</span> {formatDateTime(s.startedAt)}
+        </p>
+        <p>
+          <span className="text-slate-400">Selesai:</span> {formatDateTime(s.completedAt)}
+        </p>
+        <p>
+          <span className="text-slate-400">Durasi sesi:</span>{' '}
+          {formatSpan(s.startedAt, s.completedAt)}
+        </p>
+        <p>
+          <span className="text-slate-400">Task benar:</span> {success}/{s.tasks.length} ·
+          completion {num(s.completionRate * 100, 1)}%
+        </p>
+        <p>
+          <span className="text-slate-400">Skor SUS:</span> {num(s.susScore, 1)}{' '}
+          <span className={s.susScore >= SUS_MIN_SCORE ? 'text-green-700' : 'text-amber-700'}>
+            ({s.susScore >= SUS_MIN_SCORE ? '✓' : '✗'} target {SUS_MIN_SCORE})
+          </span>
+        </p>
+        <p>
+          <span className="text-slate-400">Interupsi:</span> {s.interruptions}
+        </p>
+        {s.excludedAt && (
+          <p>
+            <span className="text-slate-400">Dikecualikan:</span> {s.excludedAt} ·{' '}
+            {s.excludedReason ?? 'tanpa alasan'}
+          </p>
+        )}
+        <p className="sm:col-span-2">
+          <span className="text-slate-400">User agent:</span>{' '}
+          <span className="break-all">{s.userAgent}</span>
+        </p>
+      </div>
+
+      <div className="space-y-1.5">
+        {tasks.map((t) => (
+          <div key={t.taskNo} className="rounded-md border border-slate-200 p-2 text-[11px]">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${tone[t.status.tone]}`}
+              >
+                {t.status.text}
+              </span>
+              <span className="font-semibold text-slate-700">Task {t.taskNo}</span>
+              <span className="text-slate-500">{t.label}</span>
+              <span className="tabular-nums text-slate-500">
+                {num(t.durationSec, 1)} s{' '}
+                <span
+                  className={t.withinTarget ? 'text-green-700' : 'text-amber-700'}
+                  title={`target ${TARGET_SEC} s`}
+                >
+                  ({t.withinTarget ? '≤' : '>'} {TARGET_SEC} s)
+                </span>
+              </span>
+            </div>
+            <p className="mt-1 text-slate-500">{t.prompt}</p>
+            <div className="mt-1 grid gap-0.5 sm:grid-cols-2">
+              <p>
+                <span className="text-slate-400">Jawaban:</span>{' '}
+                <span className="font-medium text-slate-800">{t.answer}</span>
+              </p>
+              <p>
+                <span className="text-slate-400">Kunci:</span>{' '}
+                <span className="font-medium text-slate-800">{t.truth}</span>
+              </p>
+            </div>
+            {t.filter && (
+              <p className="text-[10px] text-slate-500">
+                <span className="text-slate-400">Filter saat submit:</span> {t.filter}
+              </p>
+            )}
+            {t.reason && !t.status.tone.includes('benar') && (
+              <p className="text-[10px] text-red-600">{t.reason}</p>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <div className="rounded-md border border-slate-200 p-2">
+        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+          Jawaban SUS
+        </p>
+        <ol className="mt-1 space-y-0.5 text-[11px]">
+          {sus.map((r) => (
+            <li key={r.no} className="flex gap-1.5">
+              <span className="tabular-nums text-slate-400">{r.no}.</span>
+              <span className="flex-1 text-slate-600">{r.item}</span>
+              <span className="tabular-nums font-semibold text-slate-800">{r.answer}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          onClick={onCopy}
+          className="flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-[10px] font-medium text-slate-600 hover:bg-slate-50"
+        >
+          {copied ? <Check className="h-3 w-3 text-green-600" /> : <Copy className="h-3 w-3" />}
+          {copied ? 'Tersalin' : 'Salin detail'}
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            downloadText(
+              `sesi-${s.respondentNim}-${s.id.slice(-6)}.json`,
+              sessionsToJson([s]),
+            )
+          }
+          className="flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-[10px] font-medium text-slate-600 hover:bg-slate-50"
+        >
+          <Download className="h-3 w-3" /> Unduh sesi (JSON)
+        </button>
       </div>
     </div>
   )
@@ -252,39 +416,7 @@ function SessionRowView({
         </span>
       </div>
 
-      {open && (
-        <ul className="mt-2 space-y-1 rounded-lg bg-white p-2 ring-1 ring-slate-200">
-          {s.tasks.map((t) => (
-            <li key={t.taskNo} className="text-[11px]">
-              <span className="font-semibold text-slate-700">Task {t.taskNo}</span>{' '}
-              <span className="text-slate-500">
-                {fmt(t.durationSec)} s ·{' '}
-                {t.interrupted
-                  ? 'terputus (refresh)'
-                  : t.gaveUp
-                    ? 'menyerah'
-                    : t.isSuccess
-                      ? 'benar'
-                      : 'salah'}{' '}
-                · target {t.withinTarget ? 'terpenuhi' : 'terlewati'}
-              </span>
-              <div className="mt-0.5 grid gap-1 text-[10px] text-slate-600 sm:grid-cols-2">
-                <div>
-                  <span className="text-slate-400">jawaban:</span>{' '}
-                  <span className="font-mono">{JSON.stringify(t.answer)}</span>
-                </div>
-                <div>
-                  <span className="text-slate-400">kunci:</span>{' '}
-                  <span className="font-mono">{JSON.stringify(t.groundTruth)}</span>
-                </div>
-              </div>
-              {t.grade?.reason && !t.isSuccess && !t.gaveUp && (
-                <p className="text-[10px] text-red-600">{t.grade.reason}</p>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      {open && <SessionDetail s={s} />}
     </li>
   )
 }
@@ -307,6 +439,13 @@ export function AdminPage({
   const [query, setQuery] = useState('')
   const [pendingCount, setPendingCount] = useState(() => readPending().length)
   const [syncMsg, setSyncMsg] = useState<string | null>(null)
+  /**
+   * `null` = belum diperiksa. `false` = login berhasil tetapi email tidak ada
+   * di `testing_admins`, sehingga RLS mengembalikan nol baris tanpa error.
+   * Tanpa penanda ini panel tampak seperti "belum ada responden".
+   */
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(null)
+  const [serverCount, setServerCount] = useState<number | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -317,6 +456,15 @@ export function AdminPage({
       setError(e instanceof Error ? e.message : 'Gagal memuat sesi.')
     } finally {
       setLoading(false)
+    }
+    if (localOnly) return
+    const sb = getSupabase()
+    if (sb) {
+      // count() hanya bisa melihat baris yang lolos RLS, jadi angka ini sekaligus
+      // membuktikan apakah akun ini benar-benar penguji terdaftar.
+      const { data, error: rpcError } = await sb.rpc('is_testing_admin')
+      if (!rpcError) setIsAdmin(Boolean(data))
+      setServerCount(await countSessions())
     }
   }, [localOnly])
 
@@ -437,6 +585,25 @@ export function AdminPage({
         </p>
       )}
 
+      {!localOnly && isAdmin === false && (
+        <div className="flex flex-wrap items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-2.5 text-[11px] leading-relaxed text-red-800">
+          <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span className="flex-1">
+            <strong>Email ini belum terdaftar sebagai penguji.</strong> Login berhasil, tetapi
+            RLS hanya mengizinkan email yang ada di tabel <code>testing_admins</code> membaca
+            data. Akibatnya panel ini tampak kosong walau responden sudah mengirim jawaban.
+            Daftarkan <code>{email}</code> di tabel itu, lalu muat ulang halaman.
+          </span>
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="rounded-md border border-red-300 bg-white px-2 py-1 text-[10px] font-medium text-red-700 hover:bg-red-100"
+          >
+            Muat ulang
+          </button>
+        </div>
+      )}
+
       <SummaryCards sessions={sessions} />
 
       <div className="rounded-xl border border-slate-200 bg-white p-2.5 shadow-sm">
@@ -462,6 +629,7 @@ export function AdminPage({
 
           <span className="text-[11px] text-slate-400">
             {activeSessions(sessions).length} sesi aktif · {visible.length} tampil
+            {serverCount !== null && !localOnly && ` · server ${serverCount} baris`}
           </span>
 
           <span className="ml-auto flex flex-wrap gap-1.5">
