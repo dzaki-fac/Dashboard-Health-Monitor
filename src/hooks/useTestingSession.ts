@@ -9,7 +9,7 @@ import {
   TARGET_SEC,
   TASK_COUNT,
 } from '../lib/testingTasks'
-import { gradeTask, filterMatches, isAnswerFilled } from '../lib/testingGrade'
+import { gradeTask, isAnswerFilled } from '../lib/testingGrade'
 import { susScore, toSusAnswers, isCompleteSus } from '../lib/sus'
 import { insertSession } from '../lib/testingStore'
 import { clearDraft, readDraft, writeDraft, type TestingDraft } from '../lib/testingDraft'
@@ -330,14 +330,12 @@ export function useTestingSession(
     setSaveMessage(null)
   }, [])
 
-  const filterOk = filterMatches(currentTask.id, snapshot)
-
   /**
-   * Task boleh dikirim bila jawaban terisi DAN syarat filter terpenuhi.
-   * Syarat filter ditegakkan di sini karena mekanisme error_count ditunda:
-   * tanpa ini responden bisa "benar" di T4 tanpa memasang filter 2022 + Garut.
+   * Task boleh dikirim selama jawabannya cukup terisi. Syarat filter TIDAK
+   * lagi menahan tombol Kirim: responden yang lupa memasang filter tetap bisa
+   * mengirim dan jawabannya dinilai salah, sesuai permintaan pemilik proyek.
    */
-  const canSubmit = isAnswerFilled(currentTask.id, answer) && filterOk
+  const canSubmit = isAnswerFilled(currentTask.id, answer)
   return {
     // state
     step,
@@ -375,7 +373,6 @@ export function useTestingSession(
     discardAndRestart,
     // turunan
     canSubmit,
-    filterOk,
     TARGET_SEC: TARGET_SEC,
     DEFAULT_FILTERS,
   }

@@ -15,7 +15,6 @@ import { IntroScreen } from '../components/testing/IntroScreen'
 import { TaskPanel } from '../components/testing/TaskPanel'
 import { SusForm } from '../components/testing/SusForm'
 import { ThankYouScreen } from '../components/testing/ThankYouScreen'
-import { hasSupabase } from '../lib/supabaseClient'
 
 function TestingBody() {
   const { allRows, filters, reset } = useFilters()
@@ -38,17 +37,6 @@ function TestingBody() {
             ? `Task ${t.taskIndex + 1} dari ${t.totalTasks} · pengujian kinerja`
             : 'Pengujian Kinerja Dashboard'
         }
-        right={
-          <span
-            className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
-              hasSupabase
-                ? 'border-green-200 bg-green-50 text-green-700'
-                : 'border-amber-200 bg-amber-50 text-amber-700'
-            }`}
-          >
-            {hasSupabase ? 'Supabase tersambung' : 'Mode lokal'}
-          </span>
-        }
       />
 
       <main className="mx-auto max-w-7xl space-y-3 px-4 py-3">
@@ -62,6 +50,33 @@ function TestingBody() {
             >
               Mulai dari awal
             </button>
+          </div>
+        )}
+
+        {/*
+         * Panel soal berada DI ATAS filter dan menempel saat halaman digulir,
+         * supaya responden tetap bisa membaca soal sambil melihat diagram di
+         * bawahnya. `top-[57px]` = tinggi navbar tiruan yang juga sticky.
+         */}
+        {t.step === 'task' && (
+          <div className="sticky top-[57px] z-30 -mx-4 border-b border-slate-200 bg-slate-50/95 px-4 py-2 backdrop-blur">
+            <TaskPanel
+              task={t.currentTask}
+              index={t.taskIndex}
+              total={t.totalTasks}
+              running={t.running}
+              startMs={t.startMs}
+              answer={t.answer}
+              setAnswer={t.setAnswer}
+              canSubmit={t.canSubmit}
+              regions={t.regions}
+              years={t.years}
+              ambiguous={t.ambiguous}
+              targetSec={t.TARGET_SEC}
+              onSubmit={t.submitAnswer}
+              onGiveUp={t.giveUp}
+              onStart={t.startTask}
+            />
           </div>
         )}
 
@@ -82,49 +97,40 @@ function TestingBody() {
 
         {t.step === 'intro' && <IntroScreen nama={t.nama} onStart={t.beginTasks} />}
 
-        {t.step === 'task' && (
-          <>
-            <TaskPanel
-              task={t.currentTask}
-              index={t.taskIndex}
-              total={t.totalTasks}
-              running={t.running}
-              startMs={t.startMs}
-              answer={t.answer}
-              setAnswer={t.setAnswer}
-              canSubmit={t.canSubmit}
-              filterOk={t.filterOk}
-              regions={t.regions}
-              years={t.years}
-              ambiguous={t.ambiguous}
-              targetSec={t.TARGET_SEC}
-              filterSnapshot={filters}
-              onSubmit={t.submitAnswer}
-              onGiveUp={t.giveUp}
-              onStart={t.startTask}
-            />
+        {/*
+         * Diagram hanya dirender setelah responden menekan Mulai. Sebelum itu
+         * yang tampil cuma teks soal, jadi jawaban tidak bisa "diintip" dari
+         * grafik sebelum timer berjalan.
+         */}
+        {t.step === 'task' && t.running && (
+          <div className="grid gap-3 xl:grid-cols-2">
+            <Card
+              title="Diagram 1 · Peta Sebaran"
+              info="Klik wilayah pada peta untuk memfilter dashboard (cross-filter). Warna biru makin pekat berarti jumlah fasilitas makin banyak."
+            >
+              <ChoroplethMap />
+            </Card>
+            <Card title="Diagram 2 · Tren Fasilitas 2018-2024">
+              <TrendChart />
+            </Card>
+            <Card title="Diagram 3 · Peringkat Wilayah">
+              <RankChart />
+            </Card>
+            <Card title="Diagram 4 · Komposisi Jenis (tanpa Posyandu)">
+              <CompositionChart />
+            </Card>
+            <Card title="Diagram 5 · Pertumbuhan 2018-2024">
+              <GrowthChart />
+            </Card>
+          </div>
+        )}
 
-            <div className="grid gap-3 xl:grid-cols-2">
-              <Card
-                title="Diagram 1 — Peta Sebaran"
-                info="Klik wilayah pada peta untuk memfilter dashboard (cross-filter). Warna biru makin pekat = jumlah fasilitas makin banyak."
-              >
-                <ChoroplethMap />
-              </Card>
-              <Card title="Diagram 2 — Tren Fasilitas 2018–2024">
-                <TrendChart />
-              </Card>
-              <Card title="Diagram 3 — Peringkat Wilayah">
-                <RankChart />
-              </Card>
-              <Card title="Diagram 4 — Komposisi Jenis (tanpa Posyandu)">
-                <CompositionChart />
-              </Card>
-              <Card title="Diagram 5 — Pertumbuhan 2018–2024">
-                <GrowthChart />
-              </Card>
-            </div>
-          </>
+        {t.step === 'task' && !t.running && (
+          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
+            <p className="text-sm font-medium text-slate-500">
+              Diagram akan muncul setelah Anda menekan Mulai pada panel soal di atas.
+            </p>
+          </div>
         )}
 
         {t.step === 'sus' && (

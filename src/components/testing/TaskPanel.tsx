@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Play, Send, Flag, Timer, CheckCircle2, AlertTriangle } from 'lucide-react'
-import { InfoTooltip } from '../ui/primitives'
+import { Play, Send, Flag, Timer } from 'lucide-react'
 import { SearchSelect, type SearchOption } from './SearchSelect'
 import { parseNumeric } from '../../lib/testingGrade'
 import type { TaskAnswer, TestingTask } from '../../types/testing'
@@ -104,12 +103,10 @@ export function TaskPanel({
   answer,
   setAnswer,
   canSubmit,
-  filterOk,
   regions,
   years,
   ambiguous,
   targetSec,
-  filterSnapshot,
   onSubmit,
   onGiveUp,
   onStart,
@@ -123,12 +120,10 @@ export function TaskPanel({
   answer: TaskAnswer
   setAnswer: (a: TaskAnswer) => void
   canSubmit: boolean
-  filterOk: boolean
   regions: { value: string; label: string; nilai2024: number | null }[]
   years: number[]
   ambiguous: Set<number>
   targetSec: number
-  filterSnapshot: { tahun: number; jenis: string; kabupaten: string }
   onSubmit: () => void
   onGiveUp: () => void
   onStart: () => void
@@ -159,7 +154,7 @@ export function TaskPanel({
     selectedRegion !== undefined &&
     ambiguous.has(Number(selectedRegion.value)) &&
     selectedRegion.label.toUpperCase().startsWith('KABUPATEN')
-      ? `Ada Kabupaten dan Kota ${selectedRegion.label.replace(/^KABUPATEN\s+/i, '')} — pastikan yang dipilih sesuai soal.`
+      ? `Ada Kabupaten dan Kota ${selectedRegion.label.replace(/^KABUPATEN\s+/i, '')}. Pastikan yang dipilih sesuai soal.`
       : null
 
   return (
@@ -171,8 +166,22 @@ export function TaskPanel({
           </p>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-700">{task.prompt}</p>
         </div>
-        <TaskClock key={`${task.id}-clock`} startMs={startMs} targetSec={targetSec} />
+        <div className="flex items-center gap-2">
+          {!running && (
+            <span className="rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-medium text-slate-500">
+              Diagram disembunyikan
+            </span>
+          )}
+          <TaskClock key={`${task.id}-clock`} startMs={startMs} targetSec={targetSec} />
+        </div>
       </div>
+
+      {!running && (
+        <p className="mt-2 rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] text-slate-500">
+          Diagram baru ditampilkan setelah Anda menekan Mulai. Baca soal di atas dulu, timer
+          belum berjalan.
+        </p>
+      )}
 
       <div className="mt-2.5 flex flex-wrap items-end gap-2">
         {showYearSelect && (
@@ -214,7 +223,7 @@ export function TaskPanel({
                 value={answer.nilai}
                 onChange={(v) => set({ nilai: v })}
                 disabled={!running}
-                placeholder="mis. 5284"
+                placeholder="mis. 1000"
               />
             </div>
           </label>
@@ -230,7 +239,7 @@ export function TaskPanel({
                   value={answer.pctA}
                   onChange={(v) => set({ pctA: v })}
                   disabled={!running}
-                  placeholder="9,5"
+                  placeholder="mis. 11,1"
                   suffix="%"
                 />
               </div>
@@ -243,7 +252,7 @@ export function TaskPanel({
                   value={answer.pctB}
                   onChange={(v) => set({ pctB: v })}
                   disabled={!running}
-                  placeholder="90,5"
+                  placeholder="mis. 88,9"
                   suffix="%"
                 />
               </div>
@@ -260,7 +269,7 @@ export function TaskPanel({
                 value={answer.pct}
                 onChange={(v) => set({ pct: v })}
                 disabled={!running}
-                placeholder="3,5"
+                placeholder="mis. 1,5"
                 suffix="%"
               />
             </div>
@@ -291,11 +300,7 @@ export function TaskPanel({
                 onClick={onSubmit}
                 disabled={!canSubmit}
                 title={
-                  canSubmit
-                    ? 'Kirim jawaban dan lanjut'
-                    : task.requiresFilter && !filterOk
-                      ? 'Pasang filter sesuai soal terlebih dahulu'
-                      : 'Isi jawaban terlebih dahulu'
+                  canSubmit ? 'Kirim jawaban dan lanjut' : 'Isi jawaban terlebih dahulu'
                 }
                 className="flex items-center gap-1.5 rounded-md bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:bg-slate-300"
               >
@@ -305,34 +310,6 @@ export function TaskPanel({
           )}
         </div>
       </div>
-
-      {task.requiresFilter && running && (
-        <p
-          className={`mt-2 flex items-center gap-1.5 text-[11px] ${
-            filterOk ? 'text-green-700' : 'text-red-700'
-          }`}
-        >
-          {filterOk ? <CheckCircle2 className="h-3 w-3" /> : <AlertTriangle className="h-3 w-3" />}
-          {filterOk
-            ? 'Filter sudah sesuai syarat soal.'
-            : `Filter belum sesuai soal — tombol Kirim dinonaktifkan. Syarat: ${[
-                task.requiresFilter.tahun !== undefined ? `tahun ${task.requiresFilter.tahun}` : '',
-                task.requiresFilter.kabupaten !== undefined && task.requiresFilter.kabupaten !== 'SEMUA'
-                  ? 'wilayah terpilih'
-                  : '',
-                task.requiresFilter.jenis !== undefined && task.requiresFilter.jenis !== 'SEMUA'
-                  ? `jenis ${task.requiresFilter.jenis}`
-                  : '',
-              ]
-                .filter(Boolean)
-                .join(' · ') || 'lihat soal'}.`}{' '}
-          <InfoTooltip
-            text={`Filter aktif sekarang: tahun ${filterSnapshot.tahun} · jenis ${filterSnapshot.jenis} · wilayah ${
-              filterSnapshot.kabupaten === 'SEMUA' ? 'semua' : filterSnapshot.kabupaten
-            }`}
-          />
-        </p>
-      )}
 
       {duplicateWarning && (
         <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-2 py-1.5 text-[11px] text-amber-800">

@@ -54,8 +54,8 @@ export function ThankYouScreen({
           <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-amber-800">
             <CloudOff className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>
-              {saveMessage ?? 'Data belum terkirim ke server — tersimpan di browser ini.'}{' '}
-              <strong>Unduh berkas jawaban</strong> lalu kirim ke penguji (WhatsApp/email)
+              {saveMessage ?? 'Jawaban belum terkirim ke server, tetapi aman di browser ini.'}{' '}
+              <strong>Unduh berkas jawaban</strong> lalu kirim ke penguji (WhatsApp atau email)
               supaya data Anda tidak hilang.
             </span>
           </p>
@@ -76,7 +76,7 @@ export function ThankYouScreen({
       {saveState === 'idle' && !session && (
         <p className="flex items-start justify-center gap-1.5 text-xs text-amber-700">
           <CloudOff className="h-3.5 w-3.5 shrink-0" />
-          <span>{saveMessage ?? 'Data belum terkirim — beri tahu penguji.'}</span>
+          <span>{saveMessage ?? 'Jawaban belum terkirim. Beri tahu penguji.'}</span>
         </p>
       )}
 

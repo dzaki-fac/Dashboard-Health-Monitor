@@ -111,12 +111,34 @@ function removePending(id: string): void {
 
 /* ---------------------------- operasi ---------------------------- */
 
+/**
+ * Pesan simpan untuk UI. Pesan mentah Postgres (mis. `permission denied for
+ * table testing_sessions`) tidak boleh muncul di layar responden: cukup
+ * dicatat di console untuk penguji, sementara responden melihat kalimat yang
+ * bisa ditindaklanjuti.
+ */
+function friendlySaveMessage(e: unknown): string {
+  const raw = e instanceof Error ? e.message : 'Gagal menyimpan ke server.'
+  if (typeof console !== 'undefined') console.error('[testing] gagal simpan:', raw)
+  if (/permission denied|forbidden|unauthorized|jwt|401|403/i.test(raw)) {
+    return 'Server penguji menolak penyimpanan. Jawaban tetap aman di browser ini; unduh berkas jawaban lalu kirim ke penguji.'
+  }
+  if (/timeout|timed out|network|fetch|failed to fetch|abort/i.test(raw)) {
+    return 'Server penguji tidak terjangkau. Jawaban tetap aman di browser ini; unduh berkas jawaban lalu kirim ke penguji.'
+  }
+  return 'Belum tersimpan ke server. Jawaban tetap aman di browser ini; unduh berkas jawaban lalu kirim ke penguji.'
+}
+
 /** simpan satu sesi; selalu buffer dulu agar tidak hilang bila jaringan mati */
 export async function insertSession(s: TestingSession): Promise<StoreResult> {
   pushPending(s)
   const sb = getSupabase()
   if (!sb) {
-    return { saved: false, mode: 'local', message: 'Supabase belum dikonfigurasi — data tersimpan di browser.' }
+    return {
+      saved: false,
+      mode: 'local',
+      message: 'Supabase belum dikonfigurasi. Data tersimpan di browser ini.',
+    }
   }
   try {
     const { error } = await sb
@@ -127,11 +149,7 @@ export async function insertSession(s: TestingSession): Promise<StoreResult> {
     removePending(s.id)
     return { saved: true, mode: 'server' }
   } catch (e) {
-    return {
-      saved: false,
-      mode: 'local',
-      message: e instanceof Error ? e.message : 'Gagal menyimpan ke server.',
-    }
+    return { saved: false, mode: 'local', message: friendlySaveMessage(e) }
   }
 }
 
