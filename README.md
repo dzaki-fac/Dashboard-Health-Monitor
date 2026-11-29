@@ -224,7 +224,7 @@ Scale, sesuai lembar praktikum. **Level 3 (Fleiss' κ) tidak diimplementasikan.*
 
 | Aspek | Isi |
 |---|---|
-| Responden | N = 20, identitas **Nama + NIM** |
+| Responden | N = 20, identitas **Nama + NIM** (NIM wajib 14 digit angka) |
 | Persona | **Tidak dibagi** (keputusan lisan dosen) — 5 task identik untuk semua |
 | Task | 5 task, satu per diagram; timer *idle → Mulai → Kirim*; tombol **Menyerah** |
 | Target | Completion Rate ≥ 90% · Time-on-Task ≤ 30 s · SUS ≥ 75 |
@@ -254,6 +254,25 @@ Cirebon, Bekasi). Dropdown memberi **badge `KAB.` / `KOTA`**, memunculkan
 **kedua** opsi saat dicari, dan menampilkan peringatan inline. Penilaian tetap
 jujur: kode berbeda = salah.
 
+### Alur layar pengujian
+
+1. **Identitas** — Nama + NIM (tepat 14 digit angka).
+2. **Pengantar** — ringkasan dashboard dan peraturan pengujian.
+3. **Task** — panel soal **menempel di atas filter global** dan tetap terbaca saat
+   halaman digulir. Sebelum menekan **Mulai** hanya teks soal yang tampil;
+   kelima diagram baru dirender setelah timer berjalan, jadi jawaban tidak bisa
+   diintip lebih dulu.
+4. **SUS** — 10 pernyataan, opsi terpilih ditandai highlight biru muda.
+
+Syarat filter pada T4 dan T5 bersifat **anjuran**, bukan penghalang: responden
+yang lupa memasang filter tetap bisa menekan **Kirim** dan jawabannya dinilai
+salah. Dengan begitu alur pengujian tidak pernah macet karena tombol nonaktif.
+
+### Contoh jawaban
+
+Placeholder isian sengaja dibuat netral (mis. `1000`, `11,1`, `88,9`, `1,5`)
+supaya tidak membocorkan kunci jawaban seperti 5.284 atau 9,5.
+
 ### Tahan refresh
 
 Progres disimpan di `localStorage` setiap state berubah. Refresh saat timer
@@ -278,8 +297,8 @@ Modul tetap berjalan tanpa Supabase. Untuk menyimpan terpusat:
    VITE_SUPABASE_ANON_KEY=<anon public key>
    ```
 
-6. Jalankan ulang `npm run dev`. Badge di kanan atas berubah menjadi
-   **"Supabase tersambung"**.
+6. Jalankan ulang `npm run dev`. Badge di header `/admin.html` berubah menjadi
+   **"Supabase tersambung"** (halaman pengujian tidak menampilkan badge ini).
 
 **Keamanan (RLS, bukan kunci rahasia):**
 

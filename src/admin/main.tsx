@@ -28,11 +28,22 @@ function AdminApp() {
             : 'Admin (mode lokal) · Hasil Pengujian Kinerja'
         }
         right={
-          auth.email ? (
-            <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] text-slate-600">
-              {auth.email}
+          <>
+            <span
+              className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                auth.available
+                  ? 'border-green-200 bg-green-50 text-green-700'
+                  : 'border-amber-200 bg-amber-50 text-amber-700'
+              }`}
+            >
+              {auth.available ? 'Supabase tersambung' : 'Mode lokal'}
             </span>
-          ) : undefined
+            {auth.email && (
+              <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] text-slate-600">
+                {auth.email}
+              </span>
+            )}
+          </>
         }
       />
       <main className="mx-auto max-w-7xl px-4 py-4">

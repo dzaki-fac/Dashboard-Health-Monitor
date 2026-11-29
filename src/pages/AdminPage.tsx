@@ -374,7 +374,7 @@ export function AdminPage({
     )
     if (typed === null) return
     if (typed.trim() !== s.respondentNim) {
-      window.alert('NIM tidak cocok — penghapusan dibatalkan.')
+      window.alert('NIM tidak cocok. Penghapusan dibatalkan.')
       return
     }
     try {
@@ -428,7 +428,7 @@ export function AdminPage({
         <p className="flex items-start gap-1.5 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[11px] leading-relaxed text-amber-800">
           <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
-            <strong>Mode lokal</strong> — Supabase belum dikonfigurasi, jadi halaman ini hanya
+            <strong>Mode lokal</strong>. Supabase belum dikonfigurasi, jadi halaman ini hanya
             menampilkan sesi yang tersimpan di browser penguji ini. Kumpulkan berkas{' '}
             <strong>JSON</strong> dari perangkat responden lewat tombol <strong>Impor JSON</strong>.{' '}
             Untuk data terpusat + login, isi <code>VITE_SUPABASE_URL</code> dan{' '}

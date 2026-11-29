@@ -14,7 +14,7 @@ export const TASKS: TestingTask[] = [
   {
     taskNo: 1,
     id: 'T1',
-    label: 'Diagram 1 — Peta Sebaran',
+    label: 'Diagram 1 · Peta Sebaran',
     prompt:
       'Pada peta, wilayah dengan gradasi warna paling pekat memiliki jumlah fasilitas tertinggi. Sebutkan nama wilayah tersebut dan nilainya (dalam unit).',
     kind: 'map+region+number',
@@ -23,7 +23,7 @@ export const TASKS: TestingTask[] = [
   {
     taskNo: 2,
     id: 'T2',
-    label: 'Diagram 2 — Grafik Tren 2018–2024',
+    label: 'Diagram 2 · Grafik Tren 2018–2024',
     prompt:
       'Perhatikan grafik tren pada periode 2018–2024, lalu sebutkan pada tahun berapa jumlah RS Khusus paling sedikit dan berapa jumlahnya.',
     kind: 'year+number',
@@ -32,7 +32,7 @@ export const TASKS: TestingTask[] = [
   {
     taskNo: 3,
     id: 'T3',
-    label: 'Diagram 3 — Perbandingan Wilayah 2024',
+    label: 'Diagram 3 · Perbandingan Wilayah 2024',
     prompt:
       'Pada data tahun 2024, sebutkan wilayah dengan jumlah fasilitas peringkat ke-4 tertinggi beserta nilainya (dalam unit).',
     kind: 'region+number',
@@ -41,7 +41,7 @@ export const TASKS: TestingTask[] = [
   {
     taskNo: 4,
     id: 'T4',
-    label: 'Diagram 4 — Filter + Stacked Bar Chart',
+    label: 'Diagram 4 · Filter + Stacked Bar Chart',
     prompt:
       'Set filter tahun 2022, pilih wilayah Kabupaten Garut, dan pastikan jenis fasilitas "Semua jenis". Pada stacked bar (Posyandu dikecualikan dari chart ini), sebutkan persentase RS Umum dan Puskesmas. Desimal boleh pakai koma atau titik.',
     kind: 'twoPercents',
@@ -50,7 +50,7 @@ export const TASKS: TestingTask[] = [
   {
     taskNo: 5,
     id: 'T5',
-    label: 'Diagram 5 — Reset Filter + Pertumbuhan Puskesmas',
+    label: 'Diagram 5 · Reset Filter + Pertumbuhan Puskesmas',
     prompt:
       'Kembalikan filter ke posisi awal (tombol Reset: tahun 2024, semua jenis, semua wilayah), lalu sebutkan persentase pertumbuhan Puskesmas 2018–2024.',
     kind: 'onePercent',

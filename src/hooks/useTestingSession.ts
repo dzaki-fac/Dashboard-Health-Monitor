@@ -60,7 +60,7 @@ const EMPTY_BOOT: Boot = {
  *
  * Bila responden menutup/refresh tab saat timer berjalan, task itu dianggap
  * terputus (`interrupted`, tidak dihitung sukses) dan sesi dilanjutkan pada
- * task berikutnya — persis aturan yang tertulis di layar pengantar.
+ * task berikutnya, persis aturan yang tertulis di layar pengantar.
  */
 function readBoot(): Boot {
   const d = readDraft()
@@ -118,8 +118,8 @@ function readBoot(): Boot {
  *
  * `resetFilters` dipanggil saat task tanpa syarat filter dimulai, supaya setiap
  * task berangkat dari tampilan netral. Tanpa ini, klik peta di T1 membuat
- * peringkat wilayah di T3 hanya menampilkan satu wilayah — responden dihukum
- * oleh state task sebelumnya, bukan oleh pemahamannya.
+ * peringkat wilayah di T3 hanya menampilkan satu wilayah, sehingga responden
+ * dihukum oleh state task sebelumnya, bukan oleh pemahamannya.
  */
 export function useTestingSession(
   rows: Row[],

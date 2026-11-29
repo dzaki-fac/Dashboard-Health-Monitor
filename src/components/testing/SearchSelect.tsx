@@ -172,7 +172,7 @@ export function SearchSelect({
           {dupWarning && (
             <p className="border-t border-amber-100 bg-amber-50 px-2.5 py-1.5 text-[10px] leading-relaxed text-amber-800">
               ⚠ Ada <strong>Kabupaten</strong> dan <strong>Kota</strong> {dupWarning} pada daftar.
-              Nilainya berbeda — pilih sesuai soal.
+              Nilainya berbeda. Pilih sesuai soal.
             </p>
           )}
         </div>

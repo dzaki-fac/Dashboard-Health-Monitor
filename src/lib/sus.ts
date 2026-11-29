@@ -2,7 +2,7 @@ import type { SusAnswers } from '../types/testing'
 
 /**
  * 10 pernyataan baku System Usability Scale (Brooke, 1986) yang diadaptasi ke
- * konteks dashboard — verbatim dari spesifikasi praktikum.
+ * konteks dashboard.
  */
 export const SUS_ITEMS: string[] = [
   'Saya rasa saya akan sering menggunakan dashboard ini.',
