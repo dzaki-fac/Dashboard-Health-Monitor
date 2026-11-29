@@ -5,6 +5,7 @@ import {
   regionOptions,
   ambiguousRegions,
   totalsByRegion,
+  zeroSuspectedPeak,
 } from '../testingTasks'
 
 /**
@@ -39,6 +40,26 @@ describe('ground truth modul pengujian', () => {
 
   it('T5 — pertumbuhan Puskesmas 2018→2024 sekitar 3,46%', () => {
     expect(truth.T5.pct).toBeCloseTo(3.46, 2)
+  })
+
+  it('T6 — sel zero_suspected terbanyak = Posyandu 2019, 27 sel', () => {
+    expect(truth.T6.jenis).toBe('POSYANDU')
+    expect(truth.T6.tahun).toBe(2019)
+    expect(truth.T6.nilai).toBe(27)
+  })
+
+  it('T6 benar-benar maksimum, bukan sekadar angka pertama', () => {
+    const peak = zeroSuspectedPeak(rows)
+    const counts = new Map<string, number>()
+    for (const r of rows) {
+      if (r.status_verifikasi !== 'zero_suspected') continue
+      const key = `${r.jenis_faskes}|${r.tahun}`
+      counts.set(key, (counts.get(key) ?? 0) + 1)
+    }
+    const max = Math.max(...counts.values())
+    expect(peak.count).toBe(max)
+    // total seluruh zero_suspected = jumlah sel heatmap
+    expect([...counts.values()].reduce((a, b) => a + b, 0)).toBe(68)
   })
 
   it('27 wilayah memiliki nilai 2024 dan suku ke-4 berbeda dari puncak', () => {

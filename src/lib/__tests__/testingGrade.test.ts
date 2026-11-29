@@ -101,6 +101,28 @@ describe('gradeTask — T4/T5 persentase dengan toleransi tampilan', () => {
     expect(gradeTask('T5', { pct: 3.46 }, { pct: 3.4648 }).correct).toBe(true)
     expect(gradeTask('T5', { pct: 35 }, { pct: 3.4648 }).correct).toBe(false)
   })
+
+  it('T6 butuh jenis, tahun, dan jumlah yang tepat', () => {
+    const truth = { jenis: 'POSYANDU', tahun: 2019, nilai: 27 }
+    expect(gradeTask('T6', { jenis: 'POSYANDU', tahun: 2019, nilai: 27 }, truth).correct).toBe(true)
+    // toleransi unit ±0,5 seperti task lain
+    expect(gradeTask('T6', { jenis: 'POSYANDU', tahun: 2019, nilai: 27.4 }, truth).correct).toBe(
+      true,
+    )
+    expect(gradeTask('T6', { jenis: 'POSYANDU', tahun: 2019, nilai: 28 }, truth).correct).toBe(false)
+    expect(gradeTask('T6', { jenis: 'PUSKESMAS', tahun: 2019, nilai: 27 }, truth).correct).toBe(
+      false,
+    )
+    expect(gradeTask('T6', { jenis: 'POSYANDU', tahun: 2020, nilai: 27 }, truth).correct).toBe(false)
+  })
+
+  it('T6 menyebut bagian mana yang salah', () => {
+    const truth = { jenis: 'POSYANDU', tahun: 2019, nilai: 27 }
+    const r = gradeTask('T6', { jenis: 'PUSKESMAS', tahun: 2019, nilai: 27 }, truth)
+    expect(r.correct).toBe(false)
+    expect(r.reason).toContain('jenis fasilitas')
+    expect(r.reason).not.toContain('tahun')
+  })
 })
 
 describe('filterMatches — syarat filter task', () => {
@@ -141,5 +163,11 @@ describe('isAnswerFilled — form tidak bisa dikirim kosong', () => {
     expect(isAnswerFilled('T4', { pctA: 9.5 })).toBe(false)
     expect(isAnswerFilled('T4', { pctA: 9.5, pctB: 90.5 })).toBe(true)
     expect(isAnswerFilled('T5', { pct: 3.5 })).toBe(true)
+  })
+
+  it('T6 butuh jenis, tahun, dan jumlah sekaligus', () => {
+    expect(isAnswerFilled('T6', { jenis: 'POSYANDU' })).toBe(false)
+    expect(isAnswerFilled('T6', { jenis: 'POSYANDU', tahun: 2019 })).toBe(false)
+    expect(isAnswerFilled('T6', { jenis: 'POSYANDU', tahun: 2019, nilai: 27 })).toBe(true)
   })
 })

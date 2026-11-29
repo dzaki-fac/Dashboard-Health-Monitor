@@ -28,7 +28,7 @@ export function SusForm({
           Kuesioner System Usability Scale (SUS)
         </h2>
         <p className="mt-1 text-xs leading-relaxed text-slate-600">
-          Anda telah menyelesaikan 5 task. Sekarang pilih tingkat kesetujuan Anda untuk
+          Anda telah menyelesaikan 6 task. Sekarang pilih tingkat kesetujuan Anda untuk
           masing-masing pernyataan (skala 1–5).
         </p>
       </header>

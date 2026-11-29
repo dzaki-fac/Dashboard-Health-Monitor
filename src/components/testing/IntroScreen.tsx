@@ -29,13 +29,14 @@ const DASHBOARD_POINTS = [
 ]
 
 const RULES = [
-  'Disarankan mengerjakan di laptop, bukan ponsel, karena peta dan lima panel tren jauh lebih jelas di layar lebar. Ini saran, bukan keharusan.',
+  'Disarankan mengerjakan di laptop, bukan ponsel, karena peta dan panel tren jauh lebih jelas di layar lebar. Ini saran, bukan keharusan.',
   'Jangan refresh atau menutup tab saat task berjalan. Task itu ditandai terputus dan dihitung salah, lalu pengujian lanjut ke task berikutnya.',
   'Setiap task: baca soal dengan tenang karena timer belum berjalan, lalu tekan Mulai. Timer berhenti saat Kirim.',
   'Target waktu maksimal 30 detik per task. Melebihi target akan dicatat, tetapi tidak otomatis dianggap gagal.',
   'Jika tidak tahu jawabannya, boleh menyerah. Tidak ada sanksi nilai dan Anda tetap lanjut ke task berikutnya.',
   'Baca baik-baik nama wilayah. Ada Kabupaten dan Kota dengan nama mirip, misalnya Kabupaten Sukabumi dan Kota Sukabumi. Nilainya sangat berbeda.',
-  'Setelah 5 task, Anda mengisi 10 pernyataan SUS dengan skala 1 sampai 5 tentang pengalaman memakai dashboard ini.',
+  'Klik diagram yang sesuai soal. Menekan diagram lain (misalnya menekan grafik komposisi padahal soal menyebut grafik tren) tercatat sebagai salah klik untuk analisis penguji, bukan penalti nilai.',
+  'Setelah 6 task, Anda mengisi 10 pernyataan SUS dengan skala 1 sampai 5 tentang pengalaman memakai dashboard ini.',
 ]
 
 /**
@@ -53,9 +54,9 @@ export function IntroScreen({ nama, onStart }: { nama: string; onStart: () => vo
           Halo, {nama || 'Responden'}. Baca sebentar, lalu mulai
         </h2>
         <p className="mt-1 text-sm text-slate-600">
-          Anda akan menyelesaikan <strong>5 task</strong> yang masing-masing memakai satu
+          Anda akan menyelesaikan <strong>6 task</strong> yang masing-masing memakai satu
           diagram pada dashboard, lalu mengisi <strong>10 pernyataan SUS</strong>. Total
-          sekitar 10 sampai 15 menit.
+          sekitar 12 sampai 18 menit.
         </p>
       </header>
 

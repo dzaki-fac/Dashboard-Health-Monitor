@@ -99,6 +99,22 @@ export function gradeTask(
         reason: matched.pct ? 'persentase sesuai' : 'persentase tidak sesuai',
       }
     }
+    case 'T6': {
+      matched.jenis = answer.jenis !== undefined && answer.jenis === truth.jenis
+      matched.tahun = answer.tahun !== undefined && answer.tahun === truth.tahun
+      matched.nilai = close(answer.nilai, truth.nilai, UNIT_TOLERANCE)
+      const correct = matched.jenis && matched.tahun && matched.nilai
+      const wrong = [
+        matched.jenis ? '' : 'jenis fasilitas',
+        matched.tahun ? '' : 'tahun',
+        matched.nilai ? '' : 'jumlah',
+      ].filter(Boolean)
+      return {
+        correct,
+        matched,
+        reason: correct ? 'jenis, tahun & jumlah sesuai' : `${wrong.join(', ')} tidak sesuai`,
+      }
+    }
   }
 }
 
@@ -128,5 +144,9 @@ export function isAnswerFilled(taskId: TaskId, answer: TaskAnswer): boolean {
       return answer.pctA !== undefined && answer.pctB !== undefined
     case 'T5':
       return answer.pct !== undefined
+    case 'T6':
+      return (
+        answer.jenis !== undefined && answer.tahun !== undefined && answer.nilai !== undefined
+      )
   }
 }

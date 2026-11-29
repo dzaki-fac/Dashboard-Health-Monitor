@@ -1,9 +1,9 @@
 import type { Row } from '../types'
-import { aggregate } from './aggregations'
+import { aggregate, qualityMatrix } from './aggregations'
 import type { TaskGroundTruth, TaskId, TestingTask } from '../types/testing'
 
 /**
- * Daftar task pengujian (5 diagram, satu task per diagram).
+ * Daftar task pengujian (6 diagram, satu task per diagram).
  *
  * PENTING: seluruh kunci jawaban dihitung dari dataset saat runtime, sehingga
  * tidak ada angka yang di-hardcode. Ini mengikuti prinsip repo: dashboard
@@ -55,6 +55,15 @@ export const TASKS: TestingTask[] = [
       'Kembalikan filter ke posisi awal (tombol Reset: tahun 2024, semua jenis, semua wilayah), lalu sebutkan persentase pertumbuhan Puskesmas 2018–2024.',
     kind: 'onePercent',
     requiresFilter: { tahun: 2024, jenis: 'SEMUA', kabupaten: 'SEMUA' },
+  },
+  {
+    taskNo: 6,
+    id: 'T6',
+    label: 'Diagram 6 · Heatmap Kualitas Data',
+    prompt:
+      'Pada heatmap Kualitas Data dengan metrik zero_suspected, sel berwarna paling pekat menandakan jumlah terbanyak. Sebutkan jenis fasilitas, tahun, dan jumlah sel tersebut.',
+    kind: 'jenis+year+number',
+    wantsValue: true,
   },
 ]
 
@@ -147,13 +156,41 @@ export function computeGroundTruth(rows: Row[]): Record<TaskId, TaskGroundTruth>
   const pct =
     n2018 && n2024 !== undefined && n2018 > 0 ? ((n2024 - n2018) / n2018) * 100 : 0
 
+  // T6 — sel heatmap kualitas (jenis × tahun) dengan zero_suspected terbanyak
+  const peak = zeroSuspectedPeak(rows)
+
   return {
     T1: { wilayah: String(highest.kode), nilai: highest.value },
     T2: { tahun: minTahun, nilai: minNilai },
     T3: { wilayah: String(fourth.kode), nilai: fourth.value },
     T4: { pctA, pctB },
     T5: { pct },
+    T6: { jenis: peak.jenis, tahun: peak.tahun, nilai: peak.count },
   }
+}
+
+/**
+ * Sel heatmap Kualitas Data (jenis faskes × tahun) dengan zero_suspected
+ * terbanyak. Membaca heatmap dari `qualityMatrix`, jadi kunci jawaban selalu
+ * sama dengan yang digambar dashboard.
+ *
+ * Seri dipecah dengan urutan jenis lalu tahun, sehingga hasilnya deterministik
+ * bila ada dua sel bernilai sama.
+ */
+export function zeroSuspectedPeak(rows: Row[]): {
+  jenis: string
+  tahun: number
+  count: number
+} {
+  let best = { jenis: '', tahun: 0, count: -1 }
+  for (const { jenis, cells } of qualityMatrix(rows)) {
+    for (const c of cells) {
+      if (c.zeroSuspected > best.count) {
+        best = { jenis, tahun: c.tahun, count: c.zeroSuspected }
+      }
+    }
+  }
+  return best
 }
 
 /** label wilayah siap-pakai untuk dropdown */
