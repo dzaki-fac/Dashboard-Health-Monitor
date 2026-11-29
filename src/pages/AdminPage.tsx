@@ -32,6 +32,7 @@ import {
   sessionTaskDetails,
   susDetail,
 } from '../lib/testingDetail'
+import { sessionErrorStats } from '../lib/testingErrors'
 import { getSupabase } from '../lib/supabaseClient'
 import { SUS_MIN_SCORE } from '../lib/sus'
 import { TARGET_SEC } from '../lib/testingTasks'
@@ -63,7 +64,7 @@ function SummaryCards({ sessions }: { sessions: TestingSession[] }) {
 
   return (
     <div className="space-y-2">
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid gap-2 sm:grid-cols-4">
         <div
           className={`rounded-xl border p-3 shadow-sm ${
             sum.pass.completion ? 'border-green-200 bg-green-50/60' : 'border-amber-200 bg-amber-50/60'
@@ -105,6 +106,18 @@ function SummaryCards({ sessions }: { sessions: TestingSession[] }) {
             n = {sum.n} sesi · {sum.pass.sus ? '✓' : '✗'} target ≥ {SUS_MIN_SCORE}
           </p>
         </div>
+        <div className="rounded-xl border border-slate-200 p-3 shadow-sm">
+          <p className="text-[10px] font-medium uppercase text-slate-500">Error Rate</p>
+          <p className="text-xl font-bold tabular-nums text-slate-800">
+            {sum.errorRate === null ? 'N/A' : `${fmt(sum.errorRate)}%`}
+          </p>
+          <p className="text-[10px] text-slate-500">
+            {sum.meanError === null
+              ? 'belum ada data klik'
+              : `rata-rata ${fmt(sum.meanError)} error per task`}{' '}
+            · salah klik & salah filter
+          </p>
+        </div>
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -115,6 +128,7 @@ function SummaryCards({ sessions }: { sessions: TestingSession[] }) {
               <th className="px-2.5 py-1.5 font-medium">n</th>
               <th className="px-2.5 py-1.5 font-medium">Berhasil</th>
               <th className="px-2.5 py-1.5 font-medium">Menyerah</th>
+              <th className="px-2.5 py-1.5 font-medium">Error</th>
               <th className="px-2.5 py-1.5 font-medium">Durasi (s)</th>
             </tr>
           </thead>
@@ -133,6 +147,17 @@ function SummaryCards({ sessions }: { sessions: TestingSession[] }) {
                 <td className="px-2.5 py-1.5 text-slate-600">
                   {t.gaveUpRate === null ? 'N/A' : `${fmt(t.gaveUpRate * 100)}%`}
                 </td>
+                <td
+                  className={`px-2.5 py-1.5 ${
+                    t.errorRate === null
+                      ? 'text-slate-400'
+                      : t.errorRate > 20
+                        ? 'text-red-600'
+                        : 'text-slate-600'
+                  }`}
+                >
+                  {t.errorRate === null ? 'N/A' : `${fmt(t.errorRate)}%`}
+                </td>
                 <td className="px-2.5 py-1.5 text-slate-600">
                   {t.meanDuration === null ? 'N/A' : `${fmt(t.meanDuration)} ± ${fmt(t.sdDuration)}`}
                 </td>
@@ -146,7 +171,7 @@ function SummaryCards({ sessions }: { sessions: TestingSession[] }) {
 }
 
 /**
- * Detail lengkap satu responden: ringkasan, kelima task beserta soal,
+ * Detail lengkap satu responden: ringkasan, keenam task beserta soal,
  * jawaban, kunci, dan sepuluh pernyataan SUS. Tombol salin/unduh memudahkan
  * penguji memindahkan isinya ke laporan tanpa membaca JSON mentah.
  */
@@ -154,6 +179,7 @@ function SessionDetail({ s }: { s: TestingSession }) {
   const [copied, setCopied] = useState(false)
   const tasks = useMemo(() => sessionTaskDetails(s), [s])
   const sus = useMemo(() => susDetail(s), [s])
+  const errStats = useMemo(() => sessionErrorStats([s]), [s])
   const success = s.tasks.filter((t) => t.isSuccess).length
 
   const tone: Record<string, string> = {
@@ -199,6 +225,20 @@ function SessionDetail({ s }: { s: TestingSession }) {
         </p>
         <p>
           <span className="text-slate-400">Interupsi:</span> {s.interruptions}
+        </p>
+        <p>
+          <span className="text-slate-400">Error:</span>{' '}
+          {errStats.hasData ? (
+            <span
+              className={errStats.errors > 0 ? 'font-medium text-red-700' : 'text-slate-700'}
+            >
+              {errStats.errors} kejadian dari {errStats.clicks ?? 0} klik diagram
+              {errStats.rate === null ? '' : ` (${num(errStats.rate, 1)}%)`} · salah klik{' '}
+              {errStats.byKind.chart}, salah filter {errStats.byKind.filter}
+            </span>
+          ) : (
+            <span className="text-slate-400">tidak tercatat (sesi lama)</span>
+          )}
         </p>
         {s.excludedAt && (
           <p>
@@ -248,6 +288,23 @@ function SessionDetail({ s }: { s: TestingSession }) {
               <p className="text-[10px] text-slate-500">
                 <span className="text-slate-400">Filter saat submit:</span> {t.filter}
               </p>
+            )}
+            {t.chartClicks !== null && (
+              <p className="text-[10px] text-slate-500">
+                <span className="text-slate-400">Klik diagram:</span> {t.chartClicks}
+                {t.errorCount !== null && t.errorCount > 0 && (
+                  <span className="ml-1 font-medium text-red-600">
+                    · {t.errorCount} salah
+                  </span>
+                )}
+              </p>
+            )}
+            {t.errorDetail.length > 0 && (
+              <ul className="mt-0.5 list-disc pl-3 text-[10px] text-red-600">
+                {t.errorDetail.map((d, i) => (
+                  <li key={i}>{d}</li>
+                ))}
+              </ul>
             )}
             {t.reason && !t.status.tone.includes('benar') && (
               <p className="text-[10px] text-red-600">{t.reason}</p>

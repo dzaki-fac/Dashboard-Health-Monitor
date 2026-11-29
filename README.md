@@ -16,7 +16,7 @@ Tiga entry terpisah (dashboard asli tidak memuat Supabase):
 | URL | Isi |
 |---|---|
 | `/` | Dashboard publik (Overview, Analisis Wilayah, Kualitas Data, Metodologi) |
-| `/testing.html` | Modul pengujian kinerja Level 4 (5 task + SUS) untuk responden |
+| `/testing.html` | Modul pengujian kinerja Level 4 (6 task + SUS) untuk responden |
 | `/admin.html` | Panel penguji: rekap, detail, kecualikan/hapus, ekspor CSV |
 
 Modul pengujian tetap berjalan **tanpa Supabase** (mode lokal, data disimpan di
@@ -66,7 +66,7 @@ src/
 ├── hooks/
 │   ├── useDataset.ts                # memuat CSV + GeoJSON, state loading/error
 │   ├── useFilters.tsx               # konteks filter global + cakupan turunannya
-│   ├── useTestingSession.ts         # state 5 task, timer, grader, resume
+│   ├── useTestingSession.ts         # state 6 task, timer, grader, resume
 │   └── useAdminAuth.ts              # login Supabase untuk penguji
 ├── lib/
 │   ├── dataLoader.ts                # parse CSV, validasi kolom, normalisasi GeoJSON
@@ -207,7 +207,8 @@ Test modul pengujian mengunci kunci jawaban terhadap dataset asli (bila CSV
 diganti, test gagal — bukan diam-diam salah menilai):
 
 - **Ground truth**: T1 Kab. Bogor 5.284 · T2 RS Khusus 2023 = 56 · T3 peringkat 4
-  = Kab. Sukabumi 3.635 · T4 Garut 2022 = 9,46% / 90,54% · T5 Puskesmas +3,46%.
+  = Kab. Sukabumi 3.635 · T4 Garut 2022 = 9,46% / 90,54% · T5 Puskesmas +3,46%
+  · T6 zero_suspected terbanyak = Posyandu 2019 (27 sel).
   Termasuk penanda wilayah kembar Kabupaten/Kota (Bogor, Sukabumi, Bandung,
   Tasikmalaya, Cirebon, Bekasi).
 - **Penilaian**: parser angka menerima `9,5` / `9.46` / `5.284` / `90,5%` tetapi
@@ -225,8 +226,8 @@ Scale, sesuai lembar praktikum. **Level 3 (Fleiss' κ) tidak diimplementasikan.*
 | Aspek | Isi |
 |---|---|
 | Responden | N = 20, identitas **Nama + NIM** (NIM wajib 14 digit angka) |
-| Persona | **Tidak dibagi** (keputusan lisan dosen) — 5 task identik untuk semua |
-| Task | 5 task, satu per diagram; timer *idle → Mulai → Kirim*; tombol **Menyerah** |
+| Persona | **Tidak dibagi** (keputusan lisan dosen) — 6 task identik untuk semua |
+| Task | 6 task, satu per diagram; timer *idle → Mulai → Kirim*; tombol **Menyerah** |
 | Target | Completion Rate ≥ 90% · Time-on-Task ≤ 30 s · SUS ≥ 75 |
 | SUS | 10 pernyataan baku, Likert 1–5, rumus Brooke, skor 0–100 |
 
@@ -242,10 +243,35 @@ Scale, sesuai lembar praktikum. **Level 3 (Fleiss' κ) tidak diimplementasikan.*
 | T3 | Peringkat wilayah 2024 | **Kab. Sukabumi** (3202) · **3.635** unit (peringkat 4 tertinggi) |
 | T4 | Stacked bar Garut 2022 | **9,5%** RS Umum · **90,5%** Puskesmas (Posyandu dikecualikan dari chart) |
 | T5 | Pertumbuhan Puskesmas | **3,5%** (1.069 → 1.106 = 3,46%) |
+| T6 | Heatmap kualitas data | **Posyandu** · **2019** · **27 sel** (zero_suspected terbanyak) |
 
 Penilaian toleran terhadap pembulatan tampilan (1 desimal): `9,5` dan `9,46`
-sama-sama benar. **Riwayat salah klik (error count) sengaja ditunda** — kolom
-`error_count` sudah ada di kunci JSON tetapi bernilai `null`.
+sama-sama benar. T6 dinilai pada jenis fasilitas, tahun, dan jumlah sel sekaligus.
+
+### Error rate (salah klik & salah filter)
+
+Mekanisme yang dulu ditunda sekarang aktif dan dihitung otomatis:
+
+| Metrik | Rumus |
+|---|---|
+| `chartClicks` | jumlah klik pada kartu diagram saat timer berjalan |
+| `errorCount` | salah klik diagram + salah filter saat submit, per task |
+| error rate | `(salah klik + salah filter) / (klik diagram + jumlah submit)` × 100 |
+
+**Salah klik**: setiap kartu diagram mencatat kliknya sendiri. Soal T2 meminta
+grafik **tren (line chart)**; menekan kartu **komposisi (stacked bar)** tercatat
+sebagai satu kesalahan dengan keterangan "soal meminta Tren Fasilitas (line
+chart), yang diklik Komposisi Jenis (stacked bar)". Klik di kartu yang benar
+hanya menambah penyebut, bukan kesalahan. Klik sebelum menekan **Mulai** tidak
+dihitung.
+
+**Salah filter**: saat **Kirim** pada T4/T5, snapshot filter dibandingkan dengan
+syarat soal. Submit tetap tidak diblokir (aturan sebelumnya), tetapi filter yang
+salah tercatat sebagai satu kesalahan beserta selisihnya. **Menyerah** tidak
+diperiksa filter supaya tidak terhitung dua kali.
+
+Sesi lama (5 task, `error_count = null`) tetap terbaca dan dilaporkan `N/A`,
+bukan 0% yang menyesatkan.
 
 ### Pencegahan salah pilih Kabupaten/Kota
 
@@ -260,7 +286,7 @@ jujur: kode berbeda = salah.
 2. **Pengantar** — ringkasan dashboard dan peraturan pengujian.
 3. **Task** — panel soal **menempel di atas filter global** dan tetap terbaca saat
    halaman digulir. Sebelum menekan **Mulai** hanya teks soal yang tampil;
-   kelima diagram baru dirender setelah timer berjalan, jadi jawaban tidak bisa
+   keenam diagram baru dirender setelah timer berjalan, jadi jawaban tidak bisa
    diintip lebih dulu.
 4. **SUS** — 10 pernyataan, opsi terpilih ditandai highlight biru muda.
 
@@ -288,7 +314,9 @@ Modul tetap berjalan tanpa Supabase. Untuk menyimpan terpusat:
 2. Buka **SQL Editor**, tempel seluruh isi
    `supabase/migrations/0001_testing.sql`, lalu **Run**. Project yang sudah
    pernah memakai versi lama cukup menjalankan `0003_insert_authenticated.sql`
-   (menambah izin INSERT untuk role `authenticated`).
+   (menambah izin INSERT untuk role `authenticated`) lalu
+   `0004_six_tasks.sql` (mengizinkan sesi 6 task; tanpa itu penyimpanan
+   ditolak `new row violates row-level security policy`).
 3. **Authentication → Users → Add user**: buat akun penguji (email + password).
 4. Ganti email contoh di dalam migrasi (`testing_admins`) dengan email penguji
    tersebut, lalu jalankan ulang baris `insert` itu saja.
@@ -341,8 +369,9 @@ Dua mode:
 
 Mode server berisi:
 
-- **Rekap**: Completion Rate, Time-on-Task (rata-rata ± SD), Skor SUS, masing-masing
-  dengan ✓/✗ terhadap target, plus rincian per task.
+- **Rekap**: Completion Rate, Time-on-Task (rata-rata ± SD), Skor SUS, dan
+  **Error Rate** (salah klik + salah filter), masing-masing dengan ✓/✗ terhadap
+  target, plus rincian per task.
 - **Tabel sesi**: cari NIM/nama, status per task (benar / salah / menyerah /
   terputus), durasi, SUS, penanda ⚠ mencurigakan (SUS < 50, 0 task benar,
   ≥ 3 menyerah, satu task > 90 s, ≥ 2 interupsi).
@@ -350,10 +379,12 @@ Mode server berisi:
   dari rekap & CSV tetapi tetap tersimpan sebagai audit.
 - **Hapus permanen** — khusus salah input berat, wajib mengetik ulang NIM.
 - **Ekspor CSV**: data aktif saja, atau termasuk yang dikecualikan. Satu baris
-  per task, memuat jawaban, kunci jawaban, snapshot filter, dan skor SUS.
+  per task, memuat jawaban, kunci jawaban, snapshot filter, skor SUS, serta
+  `error_count`, `error_rate`, `error_events`, dan `chart_clicks`.
 - **Detail per responden**: klik ID sesi untuk membuka rincian lengkap, yaitu
-  tanggal mulai/selesai, durasi, jumlah task benar, skor SUS, dan jumlah
-  interupsi. Setiap task menampilkan soal, jawaban, kunci jawaban, durasi
+  tanggal mulai/selesai, durasi, jumlah task benar, skor SUS, jumlah
+  interupsi, dan **error rate** (jumlah salah klik & salah filter beserta
+  kejadiannya). Setiap task menampilkan soal, jawaban, kunci jawaban, durasi
   terhadap target 30 s, snapshot filter, serta alasan penilaian dalam bentuk
   yang terbaca (`Kab. Bogor (3201) · 5.284 unit`, bukan JSON). Sepuluh
   pernyataan SUS juga ditampilkan beserta jawabannya. Tersedia tombol

@@ -18,6 +18,9 @@ export const CSV_HEADER = [
   'answer',
   'ground_truth',
   'error_count',
+  'error_rate',
+  'error_events',
+  'chart_clicks',
   'filter_snapshot',
   'sus_score',
   'interruptions',
@@ -53,6 +56,17 @@ function answerText(a: Record<string, unknown>): string {
 }
 
 /**
+ * Error rate satu task dalam persen (satu desimal), kosong bila penyebutnya nol
+ * atau task berasal dari sesi lama yang belum mencatat klik sama sekali.
+ */
+function errorRateCell(t: TestingSession['tasks'][number]): string {
+  if (t.chartClicks === undefined && t.errorCount === null) return ''
+  const denominator = (t.chartClicks ?? 0) + (t.interrupted ? 0 : 1)
+  if (denominator <= 0) return ''
+  return (((t.errorCount ?? 0) / denominator) * 100).toFixed(1)
+}
+
+/**
  * CSV panjang (1 baris per task). SUS diduplikasi per baris agar pivot table
  * di Excel mudah dibuat (sesuai revisi dashboard Sebelumnya).
  */
@@ -83,6 +97,11 @@ export function sessionsToCsv(
           answerText(t.answer as Record<string, unknown>),
           answerText(t.groundTruth as Record<string, unknown>),
           t.errorCount === null ? '' : String(t.errorCount),
+          // error rate per task: kesalahan / (klik + submit task ini); kosong bila
+          // sesi lama tanpa data klik atau penyebutnya nol
+          errorRateCell(t),
+          (t.errorEvents ?? []).map((e) => e.detail ?? e.kind).join(' ; '),
+          t.chartClicks === undefined ? '' : String(t.chartClicks),
           answerText((t.filterSnapshot ?? {}) as Record<string, unknown>),
           s.susScore.toFixed(1),
           String(s.interruptions ?? 0),

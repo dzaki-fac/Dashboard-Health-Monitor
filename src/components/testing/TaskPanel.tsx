@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Play, Send, Flag, Timer } from 'lucide-react'
 import { SearchSelect, type SearchOption } from './SearchSelect'
 import { parseNumeric } from '../../lib/testingGrade'
+import { JENIS_FASKES, JENIS_LABEL } from '../../types'
 import type { TaskAnswer, TestingTask } from '../../types/testing'
 
 function formatClock(sec: number): string {
@@ -11,7 +12,7 @@ function formatClock(sec: number): string {
 
 /**
  * Jam task. Tick hanya hidup di komponen ini, bukan di halaman pengujian:
- * kalau waktu jadi state di hook sesi, seluruh halaman (peta Leaflet + lima
+ * kalau waktu jadi state di hook sesi, seluruh halaman (peta Leaflet + enam
  * chart) ikut render 10×/detik dan time-on-task yang sedang diukur justru
  * melambat karena UI-nya tersendat.
  *
@@ -107,6 +108,7 @@ export function TaskPanel({
   years,
   ambiguous,
   targetSec,
+  clickErrors = 0,
   onSubmit,
   onGiveUp,
   onStart,
@@ -124,6 +126,8 @@ export function TaskPanel({
   years: number[]
   ambiguous: Set<number>
   targetSec: number
+  /** jumlah klik pada diagram yang tidak sesuai soal pada task ini */
+  clickErrors?: number
   onSubmit: () => void
   onGiveUp: () => void
   onStart: () => void
@@ -143,9 +147,23 @@ export function TaskPanel({
 
   const yearOpts: SearchOption[] = years.map((y) => ({ value: String(y), label: String(y) }))
 
-  const showRegionSelect = task.kind !== 'year+number' && task.kind !== 'twoPercents' && task.kind !== 'onePercent'
-  const showYearSelect = task.kind === 'year+number'
-  const showUnitField = task.kind === 'map+region+number' || task.kind === 'year+number' || task.kind === 'region+number'
+  const jenisOpts: SearchOption[] = JENIS_FASKES.map((j) => ({
+    value: j,
+    label: JENIS_LABEL[j] ?? j,
+  }))
+
+  const showRegionSelect =
+    task.kind !== 'year+number' &&
+    task.kind !== 'twoPercents' &&
+    task.kind !== 'onePercent' &&
+    task.kind !== 'jenis+year+number'
+  const showYearSelect = task.kind === 'year+number' || task.kind === 'jenis+year+number'
+  const showJenisSelect = task.kind === 'jenis+year+number'
+  const showUnitField =
+    task.kind === 'map+region+number' ||
+    task.kind === 'year+number' ||
+    task.kind === 'region+number' ||
+    task.kind === 'jenis+year+number'
   const showTwoPct = task.kind === 'twoPercents'
   const showOnePct = task.kind === 'onePercent'
 
@@ -177,6 +195,21 @@ export function TaskPanel({
       )}
 
       <div className="mt-2.5 flex flex-wrap items-end gap-2">
+        {showJenisSelect && (
+          <label className="flex flex-col gap-1">
+            <span className="text-[10px] font-medium text-slate-500">Jenis fasilitas</span>
+            <div className="w-52">
+              <SearchSelect
+                options={jenisOpts}
+                value={answer.jenis}
+                onChange={(v) => set({ jenis: v })}
+                disabled={!running}
+                placeholder="Pilih jenis"
+              />
+            </div>
+          </label>
+        )}
+
         {showYearSelect && (
           <label className="flex flex-col gap-1">
             <span className="text-[10px] font-medium text-slate-500">Tahun</span>
@@ -209,14 +242,16 @@ export function TaskPanel({
 
         {showUnitField && (
           <label className="flex flex-col gap-1">
-            <span className="text-[10px] font-medium text-slate-500">Nilai (unit)</span>
+            <span className="text-[10px] font-medium text-slate-500">
+              {task.kind === 'jenis+year+number' ? 'Jumlah sel' : 'Nilai (unit)'}
+            </span>
             <div className="w-36">
               <NumberField
                 key={`${task.id}-nilai`}
                 value={answer.nilai}
                 onChange={(v) => set({ nilai: v })}
                 disabled={!running}
-                placeholder="mis. 1000"
+                placeholder={task.kind === 'jenis+year+number' ? 'mis. 27' : 'mis. 1000'}
               />
             </div>
           </label>
@@ -307,6 +342,13 @@ export function TaskPanel({
       {duplicateWarning && (
         <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-2 py-1.5 text-[11px] text-amber-800">
           ⚠ {duplicateWarning}
+        </p>
+      )}
+
+      {running && clickErrors > 0 && (
+        <p className="mt-2 text-[10px] text-slate-500">
+          Tercatat {clickErrors} klik pada diagram yang tidak sesuai soal. Tetap lanjutkan; catatan ini
+          untuk analisis penguji.
         </p>
       )}
     </div>

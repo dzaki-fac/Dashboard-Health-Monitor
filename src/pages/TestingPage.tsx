@@ -8,6 +8,7 @@ import { TrendChart } from '../components/charts/TrendChart'
 import { RankChart } from '../components/charts/RankChart'
 import { CompositionChart } from '../components/charts/CompositionChart'
 import { GrowthChart } from '../components/charts/GrowthChart'
+import { QualityHeatmap } from '../components/charts/QualityHeatmap'
 import { GlobalFilters } from '../components/filters/GlobalFilters'
 import { TestingHeader } from '../components/testing/TestingHeader'
 import { IdentityForm } from '../components/testing/IdentityForm'
@@ -15,6 +16,40 @@ import { IntroScreen } from '../components/testing/IntroScreen'
 import { TaskPanel } from '../components/testing/TaskPanel'
 import { SusForm } from '../components/testing/SusForm'
 import { ThankYouScreen } from '../components/testing/ThankYouScreen'
+import type { ChartId } from '../lib/testingErrors'
+
+/**
+ * Kartu diagram yang mencatat klik. Pemanggilan `onChartClick` terjadi pada
+ * fase capture sehingga klik di mana pun dalam kartu (termasuk kontrol di
+ * dalam chart) ikut terhitung sebagai "melihat diagram ini".
+ */
+function ChartCard({
+  id,
+  title,
+  info,
+  onChartClick,
+  children,
+}: {
+  id: ChartId
+  title: string
+  info?: string
+  onChartClick: (chart: ChartId) => void
+  children: React.ReactNode
+}) {
+  return (
+    <div
+      onClickCapture={() => onChartClick(id)}
+      onKeyDownCapture={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') onChartClick(id)
+      }}
+      data-chart={id}
+    >
+      <Card title={title} info={info}>
+        {children}
+      </Card>
+    </div>
+  )
+}
 
 function TestingBody() {
   const { allRows, filters, reset } = useFilters()
@@ -74,6 +109,7 @@ function TestingBody() {
               years={t.years}
               ambiguous={t.ambiguous}
               targetSec={t.TARGET_SEC}
+              clickErrors={t.clickSummary.errors}
               onSubmit={t.submitAnswer}
               onGiveUp={t.giveUp}
               onStart={t.startTask}
@@ -102,27 +138,36 @@ function TestingBody() {
          * Diagram hanya dirender setelah responden menekan Mulai. Sebelum itu
          * yang tampil cuma teks soal, jadi jawaban tidak bisa "diintip" dari
          * grafik sebelum timer berjalan.
+         *
+         * Setiap kartu dibungkus handler klik: menekan diagram yang tidak
+         * sesuai soal dicatat sebagai salah klik (bukan diblokir), sehingga
+         * panel admin bisa melaporkan error rate per task.
          */}
         {t.step === 'task' && t.running && (
           <div className="grid gap-3 xl:grid-cols-2">
-            <Card
-              title="Diagram 1 · Peta Sebaran"
-              info="Klik wilayah pada peta untuk memfilter dashboard (cross-filter). Warna biru makin pekat berarti jumlah fasilitas makin banyak."
-            >
+            <ChartCard id="peta" title="Diagram 1 · Peta Sebaran" onChartClick={t.registerChartClick} info="Klik wilayah pada peta untuk memfilter dashboard (cross-filter). Warna biru makin pekat berarti jumlah fasilitas makin banyak.">
               <ChoroplethMap />
-            </Card>
-            <Card title="Diagram 2 · Tren Fasilitas 2018-2024">
+            </ChartCard>
+            <ChartCard id="tren" title="Diagram 2 · Tren Fasilitas 2018-2024" onChartClick={t.registerChartClick}>
               <TrendChart />
-            </Card>
-            <Card title="Diagram 3 · Peringkat Wilayah">
+            </ChartCard>
+            <ChartCard id="peringkat" title="Diagram 3 · Peringkat Wilayah" onChartClick={t.registerChartClick}>
               <RankChart />
-            </Card>
-            <Card title="Diagram 4 · Komposisi Jenis (tanpa Posyandu)">
+            </ChartCard>
+            <ChartCard id="komposisi" title="Diagram 4 · Komposisi Jenis (tanpa Posyandu)" onChartClick={t.registerChartClick}>
               <CompositionChart />
-            </Card>
-            <Card title="Diagram 5 · Pertumbuhan 2018-2024">
+            </ChartCard>
+            <ChartCard id="pertumbuhan" title="Diagram 5 · Pertumbuhan 2018-2024" onChartClick={t.registerChartClick}>
               <GrowthChart />
-            </Card>
+            </ChartCard>
+            <ChartCard
+              id="heatmap"
+              title="Diagram 6 · Heatmap Kualitas Data"
+              onChartClick={t.registerChartClick}
+              info="Metrik zero_suspected: sel makin merah berarti makin banyak nol yang diduga kesenjangan pelaporan di wilayah itu."
+            >
+              <QualityHeatmap />
+            </ChartCard>
           </div>
         )}
 

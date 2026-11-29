@@ -93,13 +93,50 @@ describe('summarize — metrik ISO 9241-11', () => {
 
   it('merinci per task: success rate & rata-rata durasi', () => {
     const s = summarize([session()])
-    expect(s.perTask).toHaveLength(5)
+    expect(s.perTask).toHaveLength(6)
     expect(s.perTask[0].n).toBe(1)
     expect(s.perTask[0].successRate).toBe(1)
     expect(s.perTask[2].successRate).toBe(0) // T3 salah
   })
 
-  it('meanError null selama error_count ditunda', () => {
+  it('error rate dihitung dari klik diagram + submit, bukan dari nol', () => {
+    const s = summarize([
+      session({
+        tasks: [
+          task(1, true, 10, { errorCount: 0, chartClicks: 3, errorEvents: [] }),
+          task(2, false, 20, {
+            errorCount: 1,
+            chartClicks: 1,
+            errorEvents: [{ kind: 'chart', chart: 'komposisi', detail: 'salah diagram', at: '2026-11-29T01:00:00.000Z' }],
+          }),
+        ],
+      }),
+    ])
+    expect(s.perTask[0].errorRate).toBe(0)
+    // task 2: 1 error / (1 klik + 1 submit) = 50%
+    expect(s.perTask[1].errorRate).toBe(50)
+    // sesi: 1 error / (4 klik + 2 submit) = 16,67%
+    expect(s.errorRate).toBeCloseTo((1 / 6) * 100, 6)
+  })
+
+  it('sesi lama tanpa data klik menghasilkan errorRate null (bukan 0%)', () => {
+    const s = summarize([session()])
+    expect(s.errorRate).toBeNull()
+    expect(s.perTask[0].errorRate).toBeNull()
+  })
+
+  it('meanError terisi bila error_count sudah dicatat', () => {
+    const s = summarize([
+      session({
+        tasks: [task(1, true, 10, { errorCount: 2 }), task(2, true, 20, { errorCount: 4 })],
+      }),
+    ])
+    expect(s.perTask[0].meanError).toBe(2)
+    expect(s.perTask[1].meanError).toBe(4)
+    expect(s.meanError).toBe(3)
+  })
+
+  it('sesi lama dengan error_count null tidak menggeser rata-rata', () => {
     const s = summarize([session()])
     expect(s.meanError).toBeNull()
     expect(s.perTask[0].meanError).toBeNull()
@@ -150,6 +187,35 @@ describe('ekspor CSV', () => {
     const csv = sessionsToCsv([s])
     expect(csv).toContain('wilayah: 3201')
     expect(csv).toContain('nilai: 5284')
+  })
+
+  it('kolom error_count, error_rate, error_events, chart_clicks terisi', () => {
+    const s = session({
+      tasks: [
+        task(1, true, 10, {
+          chartClicks: 4,
+          errorCount: 2,
+          errorEvents: [
+            { kind: 'chart', chart: 'komposisi', detail: 'salah diagram', at: '2026-11-29T01:00:00.000Z' },
+            { kind: 'filter', detail: 'filter salah', at: '2026-11-29T01:00:00.000Z' },
+          ],
+        }),
+      ],
+    })
+    const cells = sessionsToCsv([s]).split('\r\n')[1].split(',')
+    // 2 error / (4 klik + 1 submit) = 40,0%
+    expect(cells[CSV_HEADER.indexOf('error_count')]).toBe('2')
+    expect(cells[CSV_HEADER.indexOf('error_rate')]).toBe('40.0')
+    expect(cells[CSV_HEADER.indexOf('error_events')]).toContain('salah diagram')
+    expect(cells[CSV_HEADER.indexOf('chart_clicks')]).toBe('4')
+  })
+
+  it('sesi lama tanpa data klik: kolom error dikosongkan, bukan 0', () => {
+    const cells = sessionsToCsv([session()]).split('\r\n')[1].split(',')
+    expect(cells[CSV_HEADER.indexOf('error_count')]).toBe('')
+    expect(cells[CSV_HEADER.indexOf('error_rate')]).toBe('')
+    expect(cells[CSV_HEADER.indexOf('error_events')]).toBe('')
+    expect(cells[CSV_HEADER.indexOf('chart_clicks')]).toBe('')
   })
 })
 

@@ -1,4 +1,5 @@
 import type { TaskResult, TestingSession } from '../types/testing'
+import { sessionErrorStats } from './testingErrors'
 import { TARGET_SEC, TASK_COUNT } from './testingTasks'
 
 export interface TaskSummary {
@@ -10,6 +11,8 @@ export interface TaskSummary {
   sdDuration: number | null
   gaveUpRate: number | null
   meanError: number | null
+  /** persentase salah klik + salah filter pada task ini (null bila tanpa data) */
+  errorRate: number | null
 }
 
 export interface OverallSummary {
@@ -19,6 +22,8 @@ export interface OverallSummary {
   sdDuration: number | null
   meanSus: number | null
   meanError: number | null
+  /** error rate sesi (klik salah + salah filter) dalam persen */
+  errorRate: number | null
   /** status lulus terhadap target praktikum */
   pass: {
     completion: boolean
@@ -85,6 +90,12 @@ export function summarize(sessions: TestingSession[]): OverallSummary {
     const errorsTask = subset
       .map((t) => t.errorCount)
       .filter((v): v is number => v !== null && Number.isFinite(v))
+    // penyebut per task: klik diagram + jumlah submit task ini
+    const clicks = subset.reduce((acc, t) => acc + (t.chartClicks ?? 0), 0)
+    const submits = subset.filter((t) => !t.interrupted).length
+    const errorTotal = errorsTask.reduce((acc, v) => acc + v, 0)
+    const denominator = clicks + submits
+    const hasClickData = subset.some((t) => typeof t.chartClicks === 'number')
     return {
       taskId: subset[0]?.taskId ?? `T${taskNo}`,
       label: `Task ${taskNo}`,
@@ -96,6 +107,7 @@ export function summarize(sessions: TestingSession[]): OverallSummary {
       gaveUpRate:
         subset.length === 0 ? null : subset.filter((t) => t.gaveUp).length / subset.length,
       meanError: errorsTask.length === 0 ? null : meanSd(errorsTask).mean,
+      errorRate: hasClickData && denominator > 0 ? (errorTotal / denominator) * 100 : null,
     }
   })
 
@@ -106,6 +118,7 @@ export function summarize(sessions: TestingSession[]): OverallSummary {
     sdDuration,
     meanSus,
     meanError,
+    errorRate: sessionErrorStats(active).rate,
     pass: {
       completion: completionRate !== null && completionRate >= 0.9,
       duration: meanDuration !== null && meanDuration <= TARGET_SEC,

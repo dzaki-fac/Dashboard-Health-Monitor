@@ -39,6 +39,23 @@ function session(over: Partial<TestingSession> = {}): TestingSession {
       task(3, { gaveUp: true, isSuccess: false, answer: {}, groundTruth: { wilayah: '3202', nilai: 3635 } }),
       task(4, { answer: { pctA: 9.5, pctB: 90.5 }, groundTruth: { pctA: 9.46, pctB: 90.54 } }),
       task(5, { interrupted: true, isSuccess: false, answer: {}, groundTruth: { pct: 3.46 } }),
+      task(
+        6,
+        {
+          answer: { jenis: 'POSYANDU', tahun: 2019, nilai: 27 },
+          groundTruth: { jenis: 'POSYANDU', tahun: 2019, nilai: 27 },
+          chartClicks: 3,
+          errorCount: 1,
+          errorEvents: [
+            {
+              kind: 'chart',
+              chart: 'tren',
+              detail: 'soal meminta Heatmap Kualitas Data, yang diklik Tren Fasilitas (line chart)',
+              at: '2026-11-29T01:05:00.000Z',
+            },
+          ],
+        },
+      ),
     ],
     susAnswers: [4, 2, 4, 2, 4, 2, 4, 2, 4, 2],
     susScore: 55,
@@ -64,17 +81,21 @@ describe('testingDetail — format angka', () => {
     expect(formatTaskValues('T3', { wilayah: '3202', nilai: 3635 })).toContain('3202')
   })
 
-  it('menampilkan T2, T4, T5 dalam bentuk manusiawi', () => {
+  it('menampilkan T2, T4, T5, T6 dalam bentuk manusiawi', () => {
     expect(formatTaskValues('T2', { tahun: 2023, nilai: 56 })).toBe('2023 · 56 unit')
     expect(formatTaskValues('T4', { pctA: 9.5, pctB: 90.5 })).toBe(
       'RS Umum 9,5% · Puskesmas 90,5%',
     )
     expect(formatTaskValues('T5', { pct: 3.46 })).toBe('3,46%')
+    expect(formatTaskValues('T6', { jenis: 'POSYANDU', tahun: 2019, nilai: 27 })).toBe(
+      'Posyandu · 2019 · 27 sel',
+    )
   })
 
   it('nilai kosong tidak menjadi NaN atau undefined', () => {
     expect(formatTaskValues('T5', {})).toBe('—')
     expect(formatTaskValues('T1', {})).toBe('—')
+    expect(formatTaskValues('T6', {})).toBe('— · — · —')
   })
 })
 
@@ -104,11 +125,20 @@ describe('testingDetail — status & durasi', () => {
 describe('testingDetail — rincian per sesi', () => {
   it('setiap task punya soal, jawaban, kunci, dan status', () => {
     const d = sessionTaskDetails(session())
-    expect(d).toHaveLength(5)
+    expect(d).toHaveLength(6)
     expect(d[0].prompt.length).toBeGreaterThan(10)
     expect(d[0].answer).toContain('5.284')
     expect(d[2].status.tone).toBe('menyerah')
     expect(d[4].status.tone).toBe('terputus')
+    expect(d[5].answer).toBe('Posyandu · 2019 · 27 sel')
+  })
+
+  it('rincian error & klik ikut terbaca per task', () => {
+    const d = sessionTaskDetails(session())
+    expect(d[0].chartClicks).toBeNull()
+    expect(d[5].chartClicks).toBe(3)
+    expect(d[5].errorCount).toBe(1)
+    expect(d[5].errorDetail[0]).toContain('Heatmap')
   })
 
   it('filter snapshot ikut terbaca', () => {
@@ -149,13 +179,16 @@ describe('testingDetail — rincian per sesi', () => {
     expect(s[0].item.length).toBeGreaterThan(10)
   })
 
-  it('teks salin memuat identitas, kelima task, dan SUS', () => {
+  it('teks salin memuat identitas, keenam task, SUS, dan error', () => {
     const text = sessionDetailText(session())
     expect(text).toContain('21012345678901')
     expect(text).toContain('Task 1')
     expect(text).toContain('Task 5')
+    expect(text).toContain('Task 6')
     expect(text).toContain('SUS')
     expect(text).toContain('Skor SUS')
+    expect(text).toContain('Error')
+    expect(text).toContain('salah klik')
     expect(text).not.toContain('undefined')
     expect(text).not.toContain('NaN')
   })

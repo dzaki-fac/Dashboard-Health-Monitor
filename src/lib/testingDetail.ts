@@ -2,6 +2,8 @@ import type { TaskAnswer, TaskGroundTruth, TaskId, TaskResult, TestingSession } 
 import { regionLabel } from './regionLookup'
 import { SUS_ITEMS } from './sus'
 import { TASKS, TARGET_SEC } from './testingTasks'
+import { sessionErrorStats } from './testingErrors'
+import { JENIS_LABEL } from '../types'
 
 /** angka gaya Indonesia: 5.284 · 9,46 */
 export function num(value: number | undefined, digits = 2): string {
@@ -38,6 +40,12 @@ export function formatTaskValues(taskId: TaskId, a: TaskAnswer | TaskGroundTruth
       return `RS Umum ${pct(a.pctA)} · Puskesmas ${pct(a.pctB)}`
     case 'T5':
       return pct(a.pct)
+    case 'T6': {
+      const parts = [a.jenis ? (JENIS_LABEL[a.jenis] ?? a.jenis) : '—']
+      parts.push(a.tahun === undefined ? '—' : String(a.tahun))
+      parts.push(a.nilai === undefined ? '—' : `${num(a.nilai)} sel`)
+      return parts.join(' · ')
+    }
   }
 }
 
@@ -72,6 +80,11 @@ export interface TaskDetail {
   withinTarget: boolean
   reason: string | null
   filter: string | null
+  /** salah klik diagram + salah filter pada task ini (null = sesi lama) */
+  errorCount: number | null
+  /** rincian kejadian, mis. "soal meminta Tren (line chart), yang diklik Komposisi (stacked bar)" */
+  errorDetail: string[]
+  chartClicks: number | null
 }
 
 /** rincian per task, siap dirender maupun disalin sebagai teks */
@@ -94,6 +107,9 @@ export function sessionTaskDetails(s: TestingSession): TaskDetail[] {
             f.kabupaten === 'SEMUA' ? 'semua wilayah' : regionLabel(f.kabupaten)
           }`
         : null,
+      errorCount: t.errorCount,
+      errorDetail: (t.errorEvents ?? []).map((e) => e.detail ?? e.kind),
+      chartClicks: typeof t.chartClicks === 'number' ? t.chartClicks : null,
     }
   })
 }
@@ -144,6 +160,12 @@ export function sessionDetailText(s: TestingSession): string {
   )
   lines.push(`Skor SUS    : ${num(s.susScore, 1)} (target ≥ 75)`)
   lines.push(`Interupsi   : ${s.interruptions}`)
+  const errStats = sessionErrorStats([s])
+  if (errStats.hasData) {
+    lines.push(
+      `Error       : ${errStats.errors} (salah klik ${errStats.byKind.chart}, salah filter ${errStats.byKind.filter}) dari ${errStats.clicks ?? 0} klik diagram`,
+    )
+  }
   if (s.excludedAt) lines.push(`Dikecualikan: ${s.excludedReason ?? 'tanpa alasan'}`)
   lines.push('')
 
@@ -157,6 +179,11 @@ export function sessionDetailText(s: TestingSession): string {
         t.withinTarget ? 'terpenuhi' : 'terlewati'
       })`,
     )
+    if (t.chartClicks !== null) lines.push(`Klik     : ${t.chartClicks} kartu diagram`)
+    if (t.errorCount !== null && t.errorCount > 0) {
+      lines.push(`Error    : ${t.errorCount}`)
+      for (const d of t.errorDetail) lines.push(`           · ${d}`)
+    }
     if (t.filter) lines.push(`Filter   : ${t.filter}`)
     if (t.reason) lines.push(`Catatan  : ${t.reason}`)
     lines.push('')

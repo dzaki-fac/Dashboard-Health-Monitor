@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Row } from '../types'
 import {
   computeGroundTruth,
@@ -9,7 +9,15 @@ import {
   TARGET_SEC,
   TASK_COUNT,
 } from '../lib/testingTasks'
-import { gradeTask, isAnswerFilled } from '../lib/testingGrade'
+import { gradeTask, isAnswerFilled, filterMatches } from '../lib/testingGrade'
+import {
+  chartError,
+  classifyClick,
+  describeRequiredFilter,
+  describeSnapshot,
+  filterError,
+  type ChartId,
+} from '../lib/testingErrors'
 import { susScore, toSusAnswers, isCompleteSus } from '../lib/sus'
 import { insertSession } from '../lib/testingStore'
 import { clearDraft, readDraft, writeDraft, type TestingDraft } from '../lib/testingDraft'
@@ -17,6 +25,7 @@ import { DEFAULT_FILTERS, type Filters } from './useFilters'
 import type {
   SubmitFilterSnapshot,
   TaskAnswer,
+  TaskError,
   TaskGroundTruth,
   TaskResult,
   TestingSession,
@@ -89,7 +98,7 @@ function readBoot(): Boot {
     taskIndex = Math.min(taskIndex + 1, TASKS.length - 1)
   }
 
-  // pengaman: sesi dengan lebih dari 5 task akan ditolak RLS saat insert
+  // pengaman: sesi dengan lebih dari 6 task akan ditolak RLS saat insert
   const capped = results.slice(0, TASKS.length)
   const finishedTasks = capped.length >= TASKS.length
   const nextIndex = Math.min(taskIndex, TASKS.length - 1)
@@ -111,7 +120,7 @@ function readBoot(): Boot {
 }
 
 /**
- * State satu sesi pengujian: identitas → pengantar → 5 task → SUS → selesai.
+ * State satu sesi pengujian: identitas → pengantar → 6 task → SUS → selesai.
  * Timer memakai `performance.now()` (monotonic) sehingga perubahan jam sistem
  * tidak mempengaruhi durasi. Progres disimpan di localStorage sehingga refresh
  * tidak membuang seluruh sesi.
@@ -135,7 +144,7 @@ export function useTestingSession(
   /**
    * Waktu mulai (epoch ms) sebagai state agar komponen timer bisa menghitung
    * sendiri. Tick timer TIDAK disimpan di hook: kalau `elapsed` jadi state di
-   * sini, seluruh halaman (5 chart + peta Leaflet) ikut render 10×/detik dan
+   * sini, seluruh halaman (6 chart + peta Leaflet) ikut render 10×/detik dan
    * time-on-task yang sedang diukur justru terdistorsi oleh UI yang tersendat.
    */
   const [startMs, setStartMs] = useState<number | null>(null)
@@ -145,6 +154,13 @@ export function useTestingSession(
   const [startedAt, setStartedAt] = useState<string>(boot.startedAt)
   const [interruptions, setInterruptions] = useState(boot.interruptions)
   const [notice, setNotice] = useState<string | null>(boot.notice)
+  /**
+   * Hitungan klik & salah klik pada task yang sedang berjalan. Disimpan di ref,
+   * bukan state: setiap klik pada kartu diagram cukup dicatat tanpa memicu
+   * render ulang seluruh halaman (peta Leaflet + enam chart).
+   */
+  const clickLog = useRef<{ clicks: number; errors: TaskError[] }>({ clicks: 0, errors: [] })
+  const [clickSummary, setClickSummary] = useState({ clicks: 0, errors: 0 })
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'local'>('idle')
   const [saveMessage, setSaveMessage] = useState<string | null>(null)
   const [finalSession, setFinalSession] = useState<TestingSession | null>(null)
@@ -194,7 +210,33 @@ export function useTestingSession(
   const resetTaskState = useCallback(() => {
     setStartMs(null)
     setAnswer({})
+    clickLog.current = { clicks: 0, errors: [] }
+    setClickSummary({ clicks: 0, errors: 0 })
   }, [])
+
+  /**
+   * Catat klik pada kartu diagram. Hanya dihitung saat timer berjalan, jadi
+   * kegiatan membaca soal sebelum Mulai tidak ikut terhitung.
+   *
+   * Klik yang benar cukup menambah counter di ref. State hanya diperbarui saat
+   * jumlah salah klik berubah, supaya interaksi normal dengan chart tidak
+   * memicu render ulang peta + enam chart di setiap klik.
+   */
+  const registerChartClick = useCallback(
+    (chart: ChartId) => {
+      if (!running) return
+      const taskId = currentTask.id
+      clickLog.current.clicks += 1
+      if (classifyClick(taskId, chart) === 'wrong') {
+        clickLog.current.errors.push(chartError(taskId, chart))
+        setClickSummary({
+          clicks: clickLog.current.clicks,
+          errors: clickLog.current.errors.length,
+        })
+      }
+    },
+    [currentTask, running],
+  )
 
   const buildResult = useCallback(
     (opts: { gaveUp: boolean }): TaskResult => {
@@ -202,6 +244,16 @@ export function useTestingSession(
       const durationSec = startMs === null ? 0 : (Date.now() - startMs) / 1000
       const groundTruth: TaskGroundTruth = truth[taskId]
       const grade = opts.gaveUp ? undefined : gradeTask(taskId, answer, groundTruth)
+      const events = [...clickLog.current.errors]
+      // syarat filter bersifat anjuran: submit tidak diblokir, tetapi filter yang
+      // tidak sesuai soal dihitung sebagai satu kesalahan.
+      if (!opts.gaveUp && !filterMatches(taskId, snapshot)) {
+        events.push(
+          filterError(
+            `seharusnya ${describeRequiredFilter(taskId)}, terpasang ${describeSnapshot(snapshot)}`,
+          ),
+        )
+      }
       return {
         taskNo: currentTask.taskNo,
         taskId,
@@ -211,8 +263,9 @@ export function useTestingSession(
         withinTarget: durationSec <= TARGET_SEC,
         isSuccess: opts.gaveUp ? false : (grade?.correct ?? false),
         gaveUp: opts.gaveUp,
-        // DITUNDA atas permintaan pemilik proyek: mekanisme error_count belum diputuskan
-        errorCount: null,
+        errorCount: events.length,
+        errorEvents: events,
+        chartClicks: clickLog.current.clicks,
         grade,
         filterSnapshot: snapshot,
       }
@@ -363,10 +416,13 @@ export function useTestingSession(
     ambiguous,
     notice,
     interruptions,
+    /** ringkasan klik & salah klik pada task berjalan (untuk indikator di panel) */
+    clickSummary,
     // aksi
     startSession,
     beginTasks,
     startTask,
+    registerChartClick,
     submitAnswer,
     giveUp,
     submitSus,
