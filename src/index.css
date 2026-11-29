@@ -1,4 +1,11 @@
-# Jabar Health Monitor — konvensi desain
+@import "tailwindcss";
+
+/*
+ * Konvensi desain Jabar Health Monitor.
+ * `@theme` WAJIB berada setelah `@import "tailwindcss"`. Kalau urutannya
+ * terbalik, Tailwind tidak mendaftarkan variabel ini sebagai tema sehingga
+ * kelas seperti `bg-brand-700` tidak pernah dibuat dan tombol berwarna putih.
+ */
 @theme {
   --color-brand-50: #eff6ff;
   --color-brand-100: #dbeafe;
@@ -24,8 +31,6 @@
   --color-status-suspected: #dc2626;
   --color-status-missing: #94a3b8;
 }
-
-@import "tailwindcss";
 
 html {
   font-family: "Inter", "Segoe UI", system-ui, sans-serif;
