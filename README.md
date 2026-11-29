@@ -285,6 +285,10 @@ Modul tetap berjalan tanpa Supabase. Untuk menyimpan terpusat:
 
 - `anon` **hanya boleh INSERT** — tidak bisa membaca, mengubah, atau menghapus.
   Anon key aman berada di bundle karena itu memang kunci publik.
+- **GRANT tabel wajib** dan terpisah dari RLS. RLS hanya menyaring baris;
+  Postgres memeriksa GRANT lebih dulu, jadi tanpa `grant insert ... to anon`
+  insert responden gagal `42501 permission denied` walaupun policy-nya benar.
+  Sudah termasuk di `0001_testing.sql`; project lama pakai `0002_grants.sql`.
 - Hanya email di tabel `testing_admins` yang boleh `select`/`update`/`delete`.
   Fungsi `is_testing_admin()` memakai `SECURITY DEFINER`, tanpa itu RLS akan
   memblokir pembacaan tabel admin sendiri dan seluruh policy jadi mati.
