@@ -1,5 +1,5 @@
 import type { TestingSession } from '../types/testing'
-import { getSupabase, TABLE_SESSIONS } from './supabaseClient'
+import { getSupabase, getSupabaseAnon, TABLE_SESSIONS } from './supabaseClient'
 
 const PENDING_KEY = 'jabar.testing.pending'
 
@@ -120,6 +120,9 @@ function removePending(id: string): void {
 function friendlySaveMessage(e: unknown): string {
   const raw = e instanceof Error ? e.message : 'Gagal menyimpan ke server.'
   if (typeof console !== 'undefined') console.error('[testing] gagal simpan:', raw)
+  if (/row-level security|violates row-level/i.test(raw)) {
+    return 'Jawaban tidak lolos pemeriksaan server. Beri tahu penguji dan tunjukkan berkas jawaban yang Anda unduh.'
+  }
   if (/permission denied|forbidden|unauthorized|jwt|401|403/i.test(raw)) {
     return 'Server penguji menolak penyimpanan. Jawaban tetap aman di browser ini; unduh berkas jawaban lalu kirim ke penguji.'
   }
@@ -132,7 +135,8 @@ function friendlySaveMessage(e: unknown): string {
 /** simpan satu sesi; selalu buffer dulu agar tidak hilang bila jaringan mati */
 export async function insertSession(s: TestingSession): Promise<StoreResult> {
   pushPending(s)
-  const sb = getSupabase()
+  // Client khusus anon: insert responden tidak boleh memakai sesi login penguji.
+  const sb = getSupabaseAnon()
   if (!sb) {
     return {
       saved: false,
@@ -155,7 +159,9 @@ export async function insertSession(s: TestingSession): Promise<StoreResult> {
 
 /** kirim ulang semua sesi yang masih tertahan di browser */
 export async function syncPending(): Promise<{ sent: number; failed: number }> {
-  const sb = getSupabase()
+  // Tetap memakai client anon: tombol Sinkronkan ditekan dari halaman admin
+  // yang sedang login, dan role `authenticated` tidak diberi izin INSERT.
+  const sb = getSupabaseAnon()
   const pending = readPending()
   if (!sb || pending.length === 0) return { sent: 0, failed: pending.length }
 

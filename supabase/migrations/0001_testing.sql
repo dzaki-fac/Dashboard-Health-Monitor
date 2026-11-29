@@ -63,7 +63,7 @@ alter table public.testing_sessions enable row level security;
 -- Postgres memeriksa GRANT lebih dulu, baru RLS. Tanpa grant di bawah, anon
 -- mendapat `42501 permission denied for table` walaupun policy-nya benar.
 -- Sengaja sesempit mungkin: anon hanya INSERT, penguji hanya SELECT/UPDATE/DELETE.
-grant insert on public.testing_sessions to anon;
+grant insert on public.testing_sessions to anon, authenticated;
 grant select, update, delete on public.testing_sessions to authenticated;
 grant select on public.testing_admins to authenticated;
 
@@ -97,10 +97,13 @@ create policy "admin read own row" on public.testing_admins
 -- 5. RLS policy
 -- ---------------------------------------------------------------------------
 
--- peserta (anon): hanya boleh menambah, tidak bisa membaca/mengubah/menghapus
+-- peserta (anon) DAN penguji (authenticated) boleh menambah; tidak bisa
+-- membaca/mengubah/menghapus. Insert dari `authenticated` disertakan karena
+-- browser yang pernah login penguji tetap boleh mengisi pengujian.
 drop policy if exists "anon insert sessions" on public.testing_sessions;
-create policy "anon insert sessions" on public.testing_sessions
-  for insert to anon with check (
+drop policy if exists "insert sessions" on public.testing_sessions;
+create policy "insert sessions" on public.testing_sessions
+  for insert to anon, authenticated with check (
     length(respondent_nama) between 1 and 80
     and length(respondent_nim) between 1 and 32
     and sus_score between 0 and 100
