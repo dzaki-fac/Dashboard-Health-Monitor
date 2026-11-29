@@ -102,7 +102,7 @@ export function SusForm({
             onSubmit()
           }}
           disabled={saving}
-          className="flex items-center gap-1.5 rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-800 disabled:bg-slate-300"
+          className="flex items-center gap-1.5 rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-800 disabled:bg-slate-200 disabled:text-slate-500"
         >
           {saving ? <RotateCcw className="h-4 w-4 animate-spin" /> : <ClipboardCheck className="h-4 w-4" />}
           {saving ? 'Menyimpan…' : 'Submit SUS'}

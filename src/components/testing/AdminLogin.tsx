@@ -74,7 +74,7 @@ export function AdminLogin({
         <button
           type="submit"
           disabled={loading}
-          className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:bg-slate-300"
+          className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:bg-slate-200 disabled:text-slate-500"
         >
           <LogIn className="h-4 w-4" /> {loading ? 'Memeriksa…' : 'Masuk'}
         </button>

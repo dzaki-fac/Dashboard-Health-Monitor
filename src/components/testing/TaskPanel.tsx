@@ -295,7 +295,7 @@ export function TaskPanel({
                 title={
                   canSubmit ? 'Kirim jawaban dan lanjut' : 'Isi jawaban terlebih dahulu'
                 }
-                className="flex items-center gap-1.5 rounded-md bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:bg-slate-300"
+                className="flex items-center gap-1.5 rounded-md bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
               >
                 <Send className="h-3.5 w-3.5" /> Kirim
               </button>
