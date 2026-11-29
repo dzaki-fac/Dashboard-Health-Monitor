@@ -166,14 +166,7 @@ export function TaskPanel({
           </p>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-700">{task.prompt}</p>
         </div>
-        <div className="flex items-center gap-2">
-          {!running && (
-            <span className="rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-medium text-slate-500">
-              Diagram disembunyikan
-            </span>
-          )}
-          <TaskClock key={`${task.id}-clock`} startMs={startMs} targetSec={targetSec} />
-        </div>
+        <TaskClock key={`${task.id}-clock`} startMs={startMs} targetSec={targetSec} />
       </div>
 
       {!running && (

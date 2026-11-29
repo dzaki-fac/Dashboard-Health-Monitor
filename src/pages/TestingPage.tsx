@@ -56,10 +56,11 @@ function TestingBody() {
         {/*
          * Panel soal berada DI ATAS filter dan menempel saat halaman digulir,
          * supaya responden tetap bisa membaca soal sambil melihat diagram di
-         * bawahnya. `top-[57px]` = tinggi navbar tiruan yang juga sticky.
+         * bawahnya. `top-[62px]` = tinggi navbar tiruan yang juga sticky, jadi
+         * panel berhenti tepat di bawahnya dan tidak tertutup.
          */}
         {t.step === 'task' && (
-          <div className="sticky top-[57px] z-30 -mx-4 border-b border-slate-200 bg-slate-50/95 px-4 py-2 backdrop-blur">
+          <div className="sticky top-[62px] z-30 -mx-4 border-b border-slate-200 bg-slate-50/95 px-4 py-2 backdrop-blur">
             <TaskPanel
               task={t.currentTask}
               index={t.taskIndex}
