@@ -24,6 +24,11 @@ const LEGEND_STEPS = [
  * Data digabung via kode_kabupaten_kota yang telah divalidasi.
  * Wilayah tanpa nilai valid (zero_suspected semua) diberi warna khusus,
  * TIDAK ditampilkan seolah bernilai nol.
+ *
+ * Catatan: Leaflet membuat pane internal ber-z-index 400–700. Tanpa stacking
+ * context sendiri, elemen peta (tile, tooltip, legend) menembus header sticky
+ * yang ber-z-40. `isolate` menahan seluruh z-index internal agar tetap di
+ * dalam wrapper ini.
  */
 export function ChoroplethMap() {
   const { rows, geo, filters, setFilters } = useFilters()
@@ -131,7 +136,7 @@ export function ChoroplethMap() {
   if (!geo) return null
 
   return (
-    <div className="relative">
+    <div className="relative isolate z-0">
       <MapContainer
         bounds={geoBounds(geo)}
         scrollWheelZoom={false}

@@ -49,10 +49,13 @@ export function RankChart() {
 
   const entries = useMemo(() => rankByRegion(rows, order), [rows, order])
   const withValue = entries.filter((e) => e.value !== null)
-  const shown =
-    topN === 0 ? withValue : order === 'tertinggi'
-      ? withValue.slice(0, topN)
-      : withValue.slice(-topN)
+  /**
+   * rankByRegion sudah mengembalikan urutan sesuai `order`: ascending untuk
+   * 'terendah', descending untuk 'tertinggi'. Karena itu kedua mode mengambil
+   * elemen pertama — slice(-topN) justru mengambil nilai TERTINGGI pada mode
+   * "Terendah".
+   */
+  const shown = topN === 0 ? withValue : withValue.slice(0, topN)
 
   const data = shown.map((e) => ({ ...e, val: e.value ?? 0 }))
 
