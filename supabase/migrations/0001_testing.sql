@@ -107,7 +107,7 @@ create policy "insert sessions" on public.testing_sessions
     length(respondent_nama) between 1 and 80
     and length(respondent_nim) between 1 and 32
     and sus_score between 0 and 100
-    and jsonb_array_length(tasks) = 5
+    and jsonb_array_length(tasks) between 5 and 6
     and excluded_at is null
   );
 
