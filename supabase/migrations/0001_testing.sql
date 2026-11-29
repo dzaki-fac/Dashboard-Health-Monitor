@@ -58,7 +58,17 @@ create index if not exists testing_sessions_active_idx
 alter table public.testing_sessions enable row level security;
 
 -- ---------------------------------------------------------------------------
--- 3. Helper: apakah pemanggil adalah penguji terdaftar
+-- 3. GRANT tabel (WAJIB, terpisah dari RLS)
+-- ---------------------------------------------------------------------------
+-- Postgres memeriksa GRANT lebih dulu, baru RLS. Tanpa grant di bawah, anon
+-- mendapat `42501 permission denied for table` walaupun policy-nya benar.
+-- Sengaja sesempit mungkin: anon hanya INSERT, penguji hanya SELECT/UPDATE/DELETE.
+grant insert on public.testing_sessions to anon;
+grant select, update, delete on public.testing_sessions to authenticated;
+grant select on public.testing_admins to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 4. Helper: apakah pemanggil adalah penguji terdaftar
 -- ---------------------------------------------------------------------------
 -- SECURITY DEFINER wajib: fungsi ini membaca `testing_admins` yang ber-RLS.
 -- Tanpa definer, query di dalamnya ikut dibatasi RLS pemanggil sehingga
@@ -84,7 +94,7 @@ create policy "admin read own row" on public.testing_admins
   using (lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
 
 -- ---------------------------------------------------------------------------
--- 4. RLS policy
+-- 5. RLS policy
 -- ---------------------------------------------------------------------------
 
 -- peserta (anon): hanya boleh menambah, tidak bisa membaca/mengubah/menghapus
@@ -114,3 +124,4 @@ drop policy if exists "admin delete sessions" on public.testing_sessions;
 create policy "admin delete sessions" on public.testing_sessions
   for delete to authenticated
   using (public.is_testing_admin());
+
