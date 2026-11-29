@@ -97,8 +97,6 @@ function NumberField({
  */
 export function TaskPanel({
   task,
-  index,
-  total,
   running,
   startMs,
   answer,
@@ -114,8 +112,6 @@ export function TaskPanel({
   onStart,
 }: {
   task: TestingTask
-  index: number
-  total: number
   running: boolean
   /** epoch ms saat timer dimulai; null = belum dimulai */
   startMs: number | null
@@ -180,7 +176,7 @@ export function TaskPanel({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-wide text-brand-700">
-            Task {index + 1} dari {total} · {task.label}
+            Task {task.taskNo} · {task.label}
           </p>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-700">{task.prompt}</p>
         </div>

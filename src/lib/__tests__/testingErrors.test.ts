@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  CHART_LABEL,
   chartError,
   classifyClick,
   countErrors,
@@ -12,6 +11,8 @@ import {
   sessionErrorStats,
   type ChartId,
 } from '../testingErrors'
+import { CHART_LABEL } from '../testingCharts'
+import { TASKS } from '../testingTasks'
 import type { TaskResult, TestingSession } from '../../types/testing'
 
 const AT = '2026-11-29T01:00:00.000Z'
@@ -156,5 +157,18 @@ describe('ChartId — label lengkap', () => {
   it('semua id diagram punya label manusiawi', () => {
     const ids: ChartId[] = ['peta', 'tren', 'peringkat', 'komposisi', 'pertumbuhan', 'heatmap']
     for (const id of ids) expect(CHART_LABEL[id].length).toBeGreaterThan(3)
+  })
+
+  it('label task dan pesan salah klik memakai nama diagram yang sama', () => {
+    // satu grafik = satu nama: label task harus persis `CHART_LABEL` miliknya
+    for (const t of TASKS) {
+      expect(t.label).toBe(CHART_LABEL[expectedChartForTask(t.id)])
+      expect(t.label).not.toMatch(/^Diagram \d/)
+    }
+    // pesan salah klik menyebut nama baku, bukan istilah chart tersendiri
+    const e = chartError('T2', 'komposisi')
+    expect(e.detail).toBe(
+      `soal meminta ${CHART_LABEL.tren}, yang diklik ${CHART_LABEL.komposisi}`,
+    )
   })
 })

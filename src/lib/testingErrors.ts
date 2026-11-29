@@ -1,41 +1,14 @@
 import type { SubmitFilterSnapshot, TaskError, TaskId, TestingSession } from '../types/testing'
 import { JENIS_LABEL } from '../types'
 import { TASKS } from './testingTasks'
+import { CHART_LABEL, CHART_ORDER, CHART_TASK, chartForTask, type ChartId } from './testingCharts'
 import { regionLabel } from './regionLookup'
 
-/**
- * Id kartu diagram di halaman pengujian. Dipakai untuk mencatat salah klik:
- * mis. soal meminta diagram tren (line chart) tetapi responden menekan kartu
- * stacked bar.
- */
-export type ChartId = 'peta' | 'tren' | 'peringkat' | 'komposisi' | 'pertumbuhan' | 'heatmap'
-
-export const CHART_LABEL: Record<ChartId, string> = {
-  peta: 'Peta Sebaran',
-  tren: 'Tren Fasilitas (line chart)',
-  peringkat: 'Peringkat Wilayah',
-  komposisi: 'Komposisi Jenis (stacked bar)',
-  pertumbuhan: 'Pertumbuhan 2018–2024',
-  heatmap: 'Heatmap Kualitas Data',
-}
+export type { ChartId }
+export { CHART_LABEL, CHART_ORDER, CHART_TASK }
 
 /** diagram yang seharusnya dipakai untuk menyelesaikan task */
-export function expectedChartForTask(taskId: TaskId): ChartId {
-  switch (taskId) {
-    case 'T1':
-      return 'peta'
-    case 'T2':
-      return 'tren'
-    case 'T3':
-      return 'peringkat'
-    case 'T4':
-      return 'komposisi'
-    case 'T5':
-      return 'pertumbuhan'
-    case 'T6':
-      return 'heatmap'
-  }
-}
+export const expectedChartForTask = chartForTask
 
 /** klasifikasi satu klik: benar (sesuai soal) atau salah (diagram lain) */
 export function classifyClick(taskId: TaskId, clicked: ChartId): 'correct' | 'wrong' {

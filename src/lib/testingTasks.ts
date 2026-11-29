@@ -1,5 +1,6 @@
 import type { Row } from '../types'
 import { aggregate, qualityMatrix } from './aggregations'
+import { CHART_LABEL, chartForTask } from './testingCharts'
 import type { TaskGroundTruth, TaskId, TestingTask } from '../types/testing'
 
 /**
@@ -8,13 +9,21 @@ import type { TaskGroundTruth, TaskId, TestingTask } from '../types/testing'
  * PENTING: seluruh kunci jawaban dihitung dari dataset saat runtime, sehingga
  * tidak ada angka yang di-hardcode. Ini mengikuti prinsip repo: dashboard
  * menghitung semua KPI dari `healthcare_dashboard_ready.csv`.
+ *
+ * `label` diambil dari `CHART_LABEL` + nomor task supaya nama diagram di panel
+ * soal, tabel admin, dan CSV sama persis dengan judul kartunya.
  */
+
+/** label baku satu task = nama diagramnya, mis. "Peringkat Wilayah" */
+function labelFor(id: TaskId): string {
+  return CHART_LABEL[chartForTask(id)]
+}
 
 export const TASKS: TestingTask[] = [
   {
     taskNo: 1,
     id: 'T1',
-    label: 'Diagram 1 · Peta Sebaran',
+    label: labelFor('T1'),
     prompt:
       'Pada peta, wilayah dengan gradasi warna paling pekat memiliki jumlah fasilitas tertinggi. Sebutkan nama wilayah tersebut dan nilainya (dalam unit).',
     kind: 'map+region+number',
@@ -23,7 +32,7 @@ export const TASKS: TestingTask[] = [
   {
     taskNo: 2,
     id: 'T2',
-    label: 'Diagram 2 · Grafik Tren 2018–2024',
+    label: labelFor('T2'),
     prompt:
       'Perhatikan grafik tren pada periode 2018–2024, lalu sebutkan pada tahun berapa jumlah RS Khusus paling sedikit dan berapa jumlahnya.',
     kind: 'year+number',
@@ -32,7 +41,7 @@ export const TASKS: TestingTask[] = [
   {
     taskNo: 3,
     id: 'T3',
-    label: 'Diagram 3 · Perbandingan Wilayah 2024',
+    label: labelFor('T3'),
     prompt:
       'Pada data tahun 2024, sebutkan wilayah dengan jumlah fasilitas peringkat ke-4 tertinggi beserta nilainya (dalam unit).',
     kind: 'region+number',
@@ -41,7 +50,7 @@ export const TASKS: TestingTask[] = [
   {
     taskNo: 4,
     id: 'T4',
-    label: 'Diagram 4 · Filter + Stacked Bar Chart',
+    label: labelFor('T4'),
     prompt:
       'Set filter tahun 2022, pilih wilayah Kabupaten Garut, dan pastikan jenis fasilitas "Semua jenis". Pada stacked bar (Posyandu dikecualikan dari chart ini), sebutkan persentase RS Umum dan Puskesmas. Desimal boleh pakai koma atau titik.',
     kind: 'twoPercents',
@@ -50,7 +59,7 @@ export const TASKS: TestingTask[] = [
   {
     taskNo: 5,
     id: 'T5',
-    label: 'Diagram 5 · Reset Filter + Pertumbuhan Puskesmas',
+    label: labelFor('T5'),
     prompt:
       'Kembalikan filter ke posisi awal (tombol Reset: tahun 2024, semua jenis, semua wilayah), lalu sebutkan persentase pertumbuhan Puskesmas 2018–2024.',
     kind: 'onePercent',
@@ -59,7 +68,7 @@ export const TASKS: TestingTask[] = [
   {
     taskNo: 6,
     id: 'T6',
-    label: 'Diagram 6 · Heatmap Kualitas Data',
+    label: labelFor('T6'),
     prompt:
       'Pada heatmap Kualitas Data dengan metrik zero_suspected, sel berwarna paling pekat menandakan jumlah terbanyak. Sebutkan jenis fasilitas, tahun, dan jumlah sel tersebut.',
     kind: 'jenis+year+number',

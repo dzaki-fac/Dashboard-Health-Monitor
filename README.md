@@ -236,14 +236,18 @@ Scale, sesuai lembar praktikum. **Level 3 (Fleiss' κ) tidak diimplementasikan.*
 
 ### Kunci jawaban (dihitung dari CSV saat runtime)
 
+Nama diagram di tabel ini sama persis dengan judul kartu di dashboard, label
+task di panel soal, tabel admin, dan CSV (`CHART_LABEL` di
+`src/lib/testingCharts.ts` adalah satu-satunya sumbernya).
+
 | Task | Diagram | Kunci jawaban |
 |---|---|---|
-| T1 | Peta sebaran 2024 | Kab. Bogor (3201) · **5.284** unit |
-| T2 | Tren 2018–2024 | **2023** · **56** unit (RS Khusus — minimum unik; RS Umum tidak dipakai karena 2019 parsial) |
-| T3 | Peringkat wilayah 2024 | **Kab. Sukabumi** (3202) · **3.635** unit (peringkat 4 tertinggi) |
-| T4 | Stacked bar Garut 2022 | **9,5%** RS Umum · **90,5%** Puskesmas (Posyandu dikecualikan dari chart) |
-| T5 | Pertumbuhan Puskesmas | **3,5%** (1.069 → 1.106 = 3,46%) |
-| T6 | Heatmap kualitas data | **Posyandu** · **2019** · **27 sel** (zero_suspected terbanyak) |
+| T1 | Persebaran Wilayah 2024 | Kab. Bogor (3201) · **5.284** unit |
+| T2 | Tren Fasilitas 2018–2024 | **2023** · **56** unit (RS Khusus — minimum unik; RS Umum tidak dipakai karena 2019 parsial) |
+| T3 | Peringkat Wilayah 2024 | **Kab. Sukabumi** (3202) · **3.635** unit (peringkat 4 tertinggi) |
+| T4 | Komposisi Jenis per Wilayah (Garut 2022) | **9,5%** RS Umum · **90,5%** Puskesmas (Posyandu dikecualikan dari chart) |
+| T5 | Pertumbuhan 2018–2024 (Puskesmas) | **3,5%** (1.069 → 1.106 = 3,46%) |
+| T6 | Kualitas Data | **Posyandu** · **2019** · **27 sel** (zero_suspected terbanyak) |
 
 Penilaian toleran terhadap pembulatan tampilan (1 desimal): `9,5` dan `9,46`
 sama-sama benar. T6 dinilai pada jenis fasilitas, tahun, dan jumlah sel sekaligus.
@@ -259,9 +263,9 @@ Mekanisme yang dulu ditunda sekarang aktif dan dihitung otomatis:
 | error rate | `(salah klik + salah filter) / (klik diagram + jumlah submit)` × 100 |
 
 **Salah klik**: setiap kartu diagram mencatat kliknya sendiri. Soal T2 meminta
-grafik **tren (line chart)**; menekan kartu **komposisi (stacked bar)** tercatat
-sebagai satu kesalahan dengan keterangan "soal meminta Tren Fasilitas (line
-chart), yang diklik Komposisi Jenis (stacked bar)". Klik di kartu yang benar
+**Tren Fasilitas 2018–2024**; menekan kartu **Komposisi Jenis per Wilayah**
+tercatat sebagai satu kesalahan dengan keterangan "soal meminta Tren Fasilitas
+2018–2024, yang diklik Komposisi Jenis per Wilayah". Klik di kartu yang benar
 hanya menambah penyebut, bukan kesalahan. Klik sebelum menekan **Mulai** tidak
 dihitung.
 
@@ -442,7 +446,7 @@ diakses (butuh internet).
 | Mantra Shneiderman berfungsi | ✅ |
 | Responsif (grid Tailwind, desktop-first) | ✅ |
 | Data tidak lengkap diberi penjelasan (badge + tooltip + alasan N/A) | ✅ |
-| Test KPI + modul pengujian (96/96 lulus) | ✅ |
+| Test KPI + modul pengujian (136/136 lulus) | ✅ |
 
 ## Tim
 

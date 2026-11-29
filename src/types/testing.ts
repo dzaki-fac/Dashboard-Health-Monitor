@@ -9,7 +9,7 @@ export interface TestingTask {
   taskNo: number
   /** id unik internal */
   id: TaskId
-  /** label diagram yang dipakai, mis. "Diagram 1 — Peta Sebaran" */
+  /** nama diagram untuk task ini, mis. "Persebaran Wilayah" */
   label: string
   /** teks soal yang dibaca responden */
   prompt: string

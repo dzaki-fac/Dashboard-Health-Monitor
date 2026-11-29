@@ -1,6 +1,6 @@
 import type { TaskResult, TestingSession } from '../types/testing'
 import { sessionErrorStats } from './testingErrors'
-import { TARGET_SEC, TASK_COUNT } from './testingTasks'
+import { TARGET_SEC, TASK_COUNT, TASKS } from './testingTasks'
 
 export interface TaskSummary {
   taskId: string
@@ -98,7 +98,8 @@ export function summarize(sessions: TestingSession[]): OverallSummary {
     const hasClickData = subset.some((t) => typeof t.chartClicks === 'number')
     return {
       taskId: subset[0]?.taskId ?? `T${taskNo}`,
-      label: `Task ${taskNo}`,
+      // nama diagram dari `TASKS`, jadi sama dengan judul kartu & label task
+      label: `Task ${taskNo} · ${TASKS[taskNo - 1]?.label ?? '—'}`,
       n: subset.length,
       successRate:
         subset.length === 0 ? null : subset.filter((t) => t.isSuccess).length / subset.length,

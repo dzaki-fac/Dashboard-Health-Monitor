@@ -16,29 +16,27 @@ import { IntroScreen } from '../components/testing/IntroScreen'
 import { TaskPanel } from '../components/testing/TaskPanel'
 import { SusForm } from '../components/testing/SusForm'
 import { ThankYouScreen } from '../components/testing/ThankYouScreen'
-import type { ChartId } from '../lib/testingErrors'
+import { CHART_LABEL, CHART_TASK, type ChartId } from '../lib/testingCharts'
 
 /**
  * Kartu diagram yang mencatat klik. Pemanggilan `onChartClick` terjadi pada
  * fase capture sehingga klik di mana pun dalam kartu (termasuk kontrol di
  * dalam chart) ikut terhitung sebagai "melihat diagram ini".
  *
- * Urutan kartu sengaja mengikuti dashboard utama (`OverviewPage`), bukan nomor
- * task, supaya responden melihat susunan yang sama dengan yang mereka kenali.
- * Nomor task tetap ditampilkan sebagai chip agar kartu mana milik soal mana
- * tetap jelas.
+ * Judul dan chip task diturunkan dari `CHART_LABEL` / `CHART_TASK`, bukan
+ * ditulis ulang di sini: nama yang sama dipakai panel soal, tabel admin, CSV,
+ * dan pesan salah klik. `year` hanya ditambahkan pada kartu yang memang
+ * bergantung pada tahun fokus.
  */
 function ChartCard({
   id,
-  taskNo,
-  title,
+  year,
   info,
   onChartClick,
   children,
 }: {
   id: ChartId
-  taskNo: number
-  title: string
+  year?: number
   info?: string
   onChartClick: (chart: ChartId) => void
   children: React.ReactNode
@@ -52,11 +50,11 @@ function ChartCard({
       data-chart={id}
     >
       <Card
-        title={title}
+        title={year ? `${CHART_LABEL[id]} ${year}` : CHART_LABEL[id]}
         info={info}
         right={
           <span className="shrink-0 rounded-md bg-brand-50 px-1.5 py-0.5 text-[10px] font-semibold text-brand-700 ring-1 ring-brand-200">
-            Task {taskNo}
+            Task {CHART_TASK[id].slice(1)}
           </span>
         }
       >
@@ -113,8 +111,6 @@ function TestingBody() {
           <div className="sticky top-[62px] z-30 -mx-4 border-b border-slate-200 bg-slate-50/95 px-4 py-2 backdrop-blur">
             <TaskPanel
               task={t.currentTask}
-              index={t.taskIndex}
-              total={t.totalTasks}
               running={t.running}
               startMs={t.startMs}
               answer={t.answer}
@@ -167,8 +163,6 @@ function TestingBody() {
           <div className="grid gap-3 xl:grid-cols-2">
             <ChartCard
               id="tren"
-              taskNo={2}
-              title="Tren Fasilitas 2018–2024"
               onChartClick={t.registerChartClick}
               info="CBQ 1 — pola jumlah setiap jenis fasilitas per tahun. Tiap jenis punya panel & skala Y sendiri karena rentang magnitudonya sangat berbeda (Posyandu ±54.000 vs RS Khusus ±70); satu skala bersama membuat semua jenis selain Posyandu menempel di nol. Tahun tanpa nilai valid tetap garis putus, bukan nol."
             >
@@ -176,8 +170,7 @@ function TestingBody() {
             </ChartCard>
             <ChartCard
               id="peta"
-              taskNo={1}
-              title={`Persebaran Wilayah ${filters.tahun}`}
+              year={filters.tahun}
               onChartClick={t.registerChartClick}
               info="Choropleth jumlah fasilitas per kabupaten/kota pada tahun fokus. Klik wilayah untuk memfilter dashboard; warna biru makin pekat berarti jumlah fasilitas makin banyak."
             >
@@ -185,8 +178,7 @@ function TestingBody() {
             </ChartCard>
             <ChartCard
               id="peringkat"
-              taskNo={3}
-              title={`Peringkat Wilayah ${filters.tahun}`}
+              year={filters.tahun}
               onChartClick={t.registerChartClick}
               info="CBQ 2 — peringkat kompetisi: nilai seri = peringkat sama. Batang biru muda = data belum lengkap (peringkat berbasis nilai parsial)."
             >
@@ -194,8 +186,6 @@ function TestingBody() {
             </ChartCard>
             <ChartCard
               id="pertumbuhan"
-              taskNo={5}
-              title="Pertumbuhan 2018–2024"
               onChartClick={t.registerChartClick}
               info="CBQ 3 — growth = (N2024 − N2018) / N2018 × 100% per jenis. Cakupan tetap 2018–2024. N/A bila dasar 2018 = 0 atau periode tidak tersedia."
             >
@@ -203,8 +193,7 @@ function TestingBody() {
             </ChartCard>
             <ChartCard
               id="komposisi"
-              taskNo={4}
-              title={`Komposisi Jenis per Wilayah ${filters.tahun}`}
+              year={filters.tahun}
               onChartClick={t.registerChartClick}
               info="CBQ 4 — 100% stacked bar tanpa Posyandu. Segmen abu-abu = kategori tidak tersedia; wilayah tidak dinormalisasi ke 100%."
             >
@@ -212,8 +201,6 @@ function TestingBody() {
             </ChartCard>
             <ChartCard
               id="heatmap"
-              taskNo={6}
-              title="Kualitas Data"
               onChartClick={t.registerChartClick}
               info="CBQ 5 — sebaran zero_suspected / zero_unverified per jenis × tahun (dataset penuh, tanpa filter). Merah = perlu verifikasi ke produsen data, bukan bukti kesalahan."
             >
