@@ -8,23 +8,38 @@ const DASHBOARD_POINTS = [
   },
   {
     icon: BarChart3,
-    title: 'Peta sebaran',
+    title: 'Tren fasilitas 2018–2024',
+    body: 'Lima panel kecil, satu panel untuk setiap jenis fasilitas, dan masing-masing punya skala Y sendiri. Bandingkan arah serta polanya, bukan tinggi antar panel. Tahun tanpa nilai valid digambar sebagai garis putus, bukan nol.',
+  },
+  {
+    icon: BarChart3,
+    title: 'Persebaran wilayah (peta)',
     body: 'Warna biru yang makin pekat menandakan jumlah fasilitas yang makin banyak. Klik wilayah pada peta untuk memfilter seluruh dashboard.',
   },
   {
+    icon: ListChecks,
+    title: 'Peringkat wilayah',
+    body: 'Batang horizontal peringkat kabupaten/kota (Top 5, Top 10, Semua, Tertinggi, Terendah). Nilai seri mendapat peringkat sama, dan batang biru muda berarti data wilayah itu belum lengkap.',
+  },
+  {
     icon: BarChart3,
-    title: 'Grafik tren',
-    body: 'Lima panel kecil, satu panel untuk setiap jenis fasilitas, dan masing-masing punya skala Y sendiri. Bandingkan arah serta polanya, bukan tinggi antar panel.',
+    title: 'Pertumbuhan 2018–2024',
+    body: 'Persentase perubahan jumlah fasilitas dari 2018 ke 2024 untuk setiap jenis. Bertanda N/A bila angka dasar 2018 nol atau periodenya tidak tersedia.',
   },
   {
     icon: ListChecks,
-    title: 'Peringkat dan komposisi',
-    body: 'Peringkat wilayah memakai batang horizontal (Top 5, Top 10, Semua, Tertinggi, Terendah). Komposisi berupa 100% stacked bar tanpa Posyandu, karena jumlah Posyandu jauh lebih besar dan menutupi jenis lain.',
+    title: 'Komposisi jenis per wilayah',
+    body: 'Komposisi berupa 100% stacked bar tanpa Posyandu, karena jumlah Posyandu jauh lebih besar dan menutupi jenis lain. Segmen abu-abu berarti kategori tidak tersedia.',
   },
   {
     icon: BarChart3,
-    title: 'Pertumbuhan dan filter',
-    body: 'Pertumbuhan adalah persentase perubahan jumlah fasilitas dari 2018 ke 2024 untuk setiap jenis. Filter global (tahun fokus, jenis fasilitas, kabupaten/kota, dan tombol Reset) memengaruhi semua komponen.',
+    title: 'Kualitas data (heatmap)',
+    body: 'Heatmap jenis fasilitas × tahun yang menunjukkan sebaran status data. Sel makin merah berarti makin banyak zero_suspected, yaitu angka nol yang diduga kesenjangan pelaporan di wilayah itu. Merah bukan bukti kesalahan, hanya perlu verifikasi ke produsen data. Heatmap memakai dataset penuh, tidak ikut filter.',
+  },
+  {
+    icon: BarChart3,
+    title: 'Filter global',
+    body: 'Tahun fokus, jenis fasilitas, kabupaten/kota, dan tombol Reset di atas diagram memengaruhi semua komponen, kecuali heatmap Kualitas Data yang selalu memakai dataset penuh.',
   },
 ]
 
@@ -65,9 +80,9 @@ export function IntroScreen({ nama, onStart }: { nama: string; onStart: () => vo
           <Monitor className="h-4 w-4 text-brand-700" /> Ringkasan dashboard
         </h3>
         <p className="mt-2 text-xs leading-relaxed text-slate-600">
-          <strong>Jabar Health Monitor</strong> menampilkan jumlah fasilitas kesehatan di
-          27 kabupaten/kota Jawa Barat dari tahun 2018 sampai 2024. Sumber datanya Dinas
-          Kesehatan Provinsi Jawa Barat.
+          Diagram di halaman pengujian disusun <strong>sama seperti dashboard utama</strong>:
+          tren dan peta di atas, lalu peringkat dan pertumbuhan, lalu komposisi dan
+          kualitas data. Nomor task ditandai pada tiap kartu.
         </p>
         <ul className="mt-3 space-y-2.5">
           {DASHBOARD_POINTS.map((p) => (

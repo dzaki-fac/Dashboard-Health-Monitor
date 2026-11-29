@@ -22,15 +22,22 @@ import type { ChartId } from '../lib/testingErrors'
  * Kartu diagram yang mencatat klik. Pemanggilan `onChartClick` terjadi pada
  * fase capture sehingga klik di mana pun dalam kartu (termasuk kontrol di
  * dalam chart) ikut terhitung sebagai "melihat diagram ini".
+ *
+ * Urutan kartu sengaja mengikuti dashboard utama (`OverviewPage`), bukan nomor
+ * task, supaya responden melihat susunan yang sama dengan yang mereka kenali.
+ * Nomor task tetap ditampilkan sebagai chip agar kartu mana milik soal mana
+ * tetap jelas.
  */
 function ChartCard({
   id,
+  taskNo,
   title,
   info,
   onChartClick,
   children,
 }: {
   id: ChartId
+  taskNo: number
   title: string
   info?: string
   onChartClick: (chart: ChartId) => void
@@ -44,7 +51,15 @@ function ChartCard({
       }}
       data-chart={id}
     >
-      <Card title={title} info={info}>
+      <Card
+        title={title}
+        info={info}
+        right={
+          <span className="shrink-0 rounded-md bg-brand-50 px-1.5 py-0.5 text-[10px] font-semibold text-brand-700 ring-1 ring-brand-200">
+            Task {taskNo}
+          </span>
+        }
+      >
         {children}
       </Card>
     </div>
@@ -142,29 +157,65 @@ function TestingBody() {
          * Setiap kartu dibungkus handler klik: menekan diagram yang tidak
          * sesuai soal dicatat sebagai salah klik (bukan diblokir), sehingga
          * panel admin bisa melaporkan error rate per task.
+         *
+         * Urutan kartu mengikuti dashboard utama (tren+peta, lalu peringkat+
+         * pertumbuhan, lalu komposisi+kualitas data), sedangkan nomor task
+         * tetap milik kartunya. Pemetaan `data-chart` → task tidak berubah,
+         * jadi pencatatan salah klik tidak terpengaruh susunan ini.
          */}
         {t.step === 'task' && t.running && (
           <div className="grid gap-3 xl:grid-cols-2">
-            <ChartCard id="peta" title="Diagram 1 · Peta Sebaran" onChartClick={t.registerChartClick} info="Klik wilayah pada peta untuk memfilter dashboard (cross-filter). Warna biru makin pekat berarti jumlah fasilitas makin banyak.">
-              <ChoroplethMap />
-            </ChartCard>
-            <ChartCard id="tren" title="Diagram 2 · Tren Fasilitas 2018-2024" onChartClick={t.registerChartClick}>
+            <ChartCard
+              id="tren"
+              taskNo={2}
+              title="Tren Fasilitas 2018–2024"
+              onChartClick={t.registerChartClick}
+              info="CBQ 1 — pola jumlah setiap jenis fasilitas per tahun. Tiap jenis punya panel & skala Y sendiri karena rentang magnitudonya sangat berbeda (Posyandu ±54.000 vs RS Khusus ±70); satu skala bersama membuat semua jenis selain Posyandu menempel di nol. Tahun tanpa nilai valid tetap garis putus, bukan nol."
+            >
               <TrendChart />
             </ChartCard>
-            <ChartCard id="peringkat" title="Diagram 3 · Peringkat Wilayah" onChartClick={t.registerChartClick}>
+            <ChartCard
+              id="peta"
+              taskNo={1}
+              title={`Persebaran Wilayah ${filters.tahun}`}
+              onChartClick={t.registerChartClick}
+              info="Choropleth jumlah fasilitas per kabupaten/kota pada tahun fokus. Klik wilayah untuk memfilter dashboard; warna biru makin pekat berarti jumlah fasilitas makin banyak."
+            >
+              <ChoroplethMap />
+            </ChartCard>
+            <ChartCard
+              id="peringkat"
+              taskNo={3}
+              title={`Peringkat Wilayah ${filters.tahun}`}
+              onChartClick={t.registerChartClick}
+              info="CBQ 2 — peringkat kompetisi: nilai seri = peringkat sama. Batang biru muda = data belum lengkap (peringkat berbasis nilai parsial)."
+            >
               <RankChart />
             </ChartCard>
-            <ChartCard id="komposisi" title="Diagram 4 · Komposisi Jenis (tanpa Posyandu)" onChartClick={t.registerChartClick}>
-              <CompositionChart />
-            </ChartCard>
-            <ChartCard id="pertumbuhan" title="Diagram 5 · Pertumbuhan 2018-2024" onChartClick={t.registerChartClick}>
+            <ChartCard
+              id="pertumbuhan"
+              taskNo={5}
+              title="Pertumbuhan 2018–2024"
+              onChartClick={t.registerChartClick}
+              info="CBQ 3 — growth = (N2024 − N2018) / N2018 × 100% per jenis. Cakupan tetap 2018–2024. N/A bila dasar 2018 = 0 atau periode tidak tersedia."
+            >
               <GrowthChart />
             </ChartCard>
             <ChartCard
-              id="heatmap"
-              title="Diagram 6 · Heatmap Kualitas Data"
+              id="komposisi"
+              taskNo={4}
+              title={`Komposisi Jenis per Wilayah ${filters.tahun}`}
               onChartClick={t.registerChartClick}
-              info="Metrik zero_suspected: sel makin merah berarti makin banyak nol yang diduga kesenjangan pelaporan di wilayah itu."
+              info="CBQ 4 — 100% stacked bar tanpa Posyandu. Segmen abu-abu = kategori tidak tersedia; wilayah tidak dinormalisasi ke 100%."
+            >
+              <CompositionChart />
+            </ChartCard>
+            <ChartCard
+              id="heatmap"
+              taskNo={6}
+              title="Kualitas Data"
+              onChartClick={t.registerChartClick}
+              info="CBQ 5 — sebaran zero_suspected / zero_unverified per jenis × tahun (dataset penuh, tanpa filter). Merah = perlu verifikasi ke produsen data, bukan bukti kesalahan."
             >
               <QualityHeatmap />
             </ChartCard>
