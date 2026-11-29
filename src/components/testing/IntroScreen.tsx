@@ -1,47 +1,4 @@
-import { BarChart3, Monitor, ShieldCheck, ListChecks } from 'lucide-react'
-
-const DASHBOARD_POINTS = [
-  {
-    icon: BarChart3,
-    title: 'Apa yang ditampilkan',
-    body: 'Jumlah fasilitas kesehatan (RS Umum, RS Khusus, RS Bersalin, Puskesmas, Posyandu) di 27 kabupaten/kota Jawa Barat pada tahun 2018 sampai 2024. Sumber datanya Dinas Kesehatan Provinsi Jawa Barat.',
-  },
-  {
-    icon: BarChart3,
-    title: 'Tren fasilitas 2018–2024',
-    body: 'Lima panel kecil, satu panel untuk setiap jenis fasilitas, dan masing-masing punya skala Y sendiri. Bandingkan arah serta polanya, bukan tinggi antar panel. Tahun tanpa nilai valid digambar sebagai garis putus, bukan nol.',
-  },
-  {
-    icon: BarChart3,
-    title: 'Persebaran wilayah (peta)',
-    body: 'Warna biru yang makin pekat menandakan jumlah fasilitas yang makin banyak. Klik wilayah pada peta untuk memfilter seluruh dashboard.',
-  },
-  {
-    icon: ListChecks,
-    title: 'Peringkat wilayah',
-    body: 'Batang horizontal peringkat kabupaten/kota (Top 5, Top 10, Semua, Tertinggi, Terendah). Nilai seri mendapat peringkat sama, dan batang biru muda berarti data wilayah itu belum lengkap.',
-  },
-  {
-    icon: BarChart3,
-    title: 'Pertumbuhan 2018–2024',
-    body: 'Persentase perubahan jumlah fasilitas dari 2018 ke 2024 untuk setiap jenis. Bertanda N/A bila angka dasar 2018 nol atau periodenya tidak tersedia.',
-  },
-  {
-    icon: ListChecks,
-    title: 'Komposisi jenis per wilayah',
-    body: 'Komposisi berupa 100% stacked bar tanpa Posyandu, karena jumlah Posyandu jauh lebih besar dan menutupi jenis lain. Segmen abu-abu berarti kategori tidak tersedia.',
-  },
-  {
-    icon: BarChart3,
-    title: 'Kualitas data (heatmap)',
-    body: 'Heatmap jenis fasilitas × tahun yang menunjukkan sebaran status data. Sel makin merah berarti makin banyak zero_suspected, yaitu angka nol yang diduga kesenjangan pelaporan di wilayah itu. Merah bukan bukti kesalahan, hanya perlu verifikasi ke produsen data. Heatmap memakai dataset penuh, tidak ikut filter.',
-  },
-  {
-    icon: BarChart3,
-    title: 'Filter global',
-    body: 'Tahun fokus, jenis fasilitas, kabupaten/kota, dan tombol Reset di atas diagram memengaruhi semua komponen, kecuali heatmap Kualitas Data yang selalu memakai dataset penuh.',
-  },
-]
+import { Monitor, ShieldCheck } from 'lucide-react'
 
 const RULES = [
   'Disarankan mengerjakan di laptop, bukan ponsel, karena peta dan panel tren jauh lebih jelas di layar lebar. Ini saran, bukan keharusan.',
@@ -80,21 +37,22 @@ export function IntroScreen({ nama, onStart }: { nama: string; onStart: () => vo
           <Monitor className="h-4 w-4 text-brand-700" /> Ringkasan dashboard
         </h3>
         <p className="mt-2 text-xs leading-relaxed text-slate-600">
-          Diagram di halaman pengujian disusun <strong>sama seperti dashboard utama</strong>:
-          tren dan peta di atas, lalu peringkat dan pertumbuhan, lalu komposisi dan
-          kualitas data. Nomor task ditandai pada tiap kartu.
+          <strong>Jabar Health Monitor</strong> menampilkan jumlah fasilitas kesehatan (RS
+          Umum, RS Khusus, RS Bersalin, Puskesmas, Posyandu) di 27 kabupaten/kota Jawa Barat
+          pada 2018–2024, bersumber dari Dinas Kesehatan Provinsi Jawa Barat. Enam
+          diagramnya sama seperti dashboard utama: <strong>tren</strong> per jenis dengan
+          skala Y sendiri, <strong>peta sebaran</strong> (klik wilayah untuk memfilter),{' '}
+          <strong>peringkat</strong> wilayah, <strong>pertumbuhan</strong> 2018–2024,{' '}
+          <strong>komposisi</strong> 100% stacked bar tanpa Posyandu, dan{' '}
+          <strong>kualitas data</strong> — heatmap jenis × tahun yang makin merah saat makin
+          banyak{' '}
+          <span className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[10px] text-slate-700">
+            zero_suspected
+          </span>{' '}
+          (angka nol yang diduga kesenjangan pelaporan, jadi perlu verifikasi, bukan bukti
+          kesalahan). Filter global memengaruhi semua diagram kecuali heatmap, dan tiap kartu
+          ditandai nomor task-nya.
         </p>
-        <ul className="mt-3 space-y-2.5">
-          {DASHBOARD_POINTS.map((p) => (
-            <li key={p.title} className="flex gap-2.5">
-              <p.icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600" />
-              <div>
-                <p className="text-xs font-semibold text-slate-800">{p.title}</p>
-                <p className="text-xs leading-relaxed text-slate-600">{p.body}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
       </section>
 
       <section className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 shadow-sm">

@@ -283,10 +283,9 @@ jujur: kode berbeda = salah.
 ### Alur layar pengujian
 
 1. **Identitas** — Nama + NIM (tepat 14 digit angka).
-2. **Pengantar** — ringkasan dashboard dan peraturan pengujian. Daftar penjelasan
-   mengikuti susunan diagram di dashboard utama (tren, peta, peringkat,
-   pertumbuhan, komposisi, lalu **kualitas data**), jadi setiap diagram punya
-   satu poin penjelasan — termasuk heatmap yang menjadi dasar T6.
+2. **Pengantar** — ringkasan dashboard satu paragraf (isi data, keenam diagram
+   termasuk **kualitas data**, arti `zero_suspected`, dan perilaku filter) serta
+   peraturan pengujian.
 3. **Task** — panel soal **menempel di atas filter global** dan tetap terbaca saat
    halaman digulir. Sebelum menekan **Mulai** hanya teks soal yang tampil;
    keenam diagram baru dirender setelah timer berjalan, jadi jawaban tidak bisa
