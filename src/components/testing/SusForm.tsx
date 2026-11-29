@@ -56,10 +56,11 @@ export function SusForm({
                     aria-pressed={active}
                     className={`flex-1 rounded-md border px-2 py-1.5 text-[10px] font-medium transition-colors ${
                       active
-                        ? 'border-brand-600 bg-brand-600 text-white'
+                        ? 'border-brand-600 bg-brand-50 text-brand-800 ring-1 ring-brand-300'
                         : 'border-slate-300 bg-white text-slate-600 hover:border-brand-400 hover:bg-brand-50'
                     }`}
                   >
+                    {active ? '✓ ' : ''}
                     {v} · {LIKERT_LABELS[v]}
                   </button>
                 )
