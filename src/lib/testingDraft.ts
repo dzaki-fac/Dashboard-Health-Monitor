@@ -12,6 +12,8 @@ export interface TestingDraft {
   nim: string
   /** ISO waktu sesi dimulai */
   startedAt: string
+  /** ISO waktu responden mencentang pernyataan kesediaan (opsional di draft lama) */
+  consentAt?: string | null
   /** 0-based */
   taskIndex: number
   results: TaskResult[]

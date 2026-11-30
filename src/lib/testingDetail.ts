@@ -155,6 +155,13 @@ export function sessionDetailText(s: TestingSession): string {
   lines.push(`Selesai     : ${formatDateTime(s.completedAt)}`)
   lines.push(`Durasi      : ${formatSpan(s.startedAt, s.completedAt)}`)
   lines.push(
+    `Persetujuan : ${
+      s.consentAt
+        ? `${formatDateTime(s.consentAt)} (${s.consentVersion ?? 'v?'})`
+        : 'tidak tercatat'
+    }`,
+  )
+  lines.push(
     `Task benar  : ${s.tasks.filter((t) => t.isSuccess).length}/${s.tasks.length}` +
       ` · Completion ${num(s.completionRate * 100, 1)}%`,
   )

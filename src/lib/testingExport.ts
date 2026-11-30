@@ -36,6 +36,8 @@ export const CSV_HEADER = [
   'sus_q10',
   'excluded',
   'excluded_reason',
+  'consent_at',
+  'consent_version',
 ] as const
 
 /** escape sel CSV: kutip bila mengandung pemisah/kutip/baris baru */
@@ -108,6 +110,8 @@ export function sessionsToCsv(
           ...s.susAnswers.map((n) => String(n)),
           s.excludedAt ? '1' : '0',
           s.excludedReason ?? '',
+          s.consentAt ?? '',
+          s.consentVersion ?? '',
         ]
           .map(escapeCsv)
           .join(','),

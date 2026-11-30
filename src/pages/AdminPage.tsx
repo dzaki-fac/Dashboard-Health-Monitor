@@ -61,6 +61,8 @@ function isSuspicious(s: TestingSession): boolean {
 
 function SummaryCards({ sessions }: { sessions: TestingSession[] }) {
   const sum = useMemo(() => summarize(sessions), [sessions])
+  const active = useMemo(() => activeSessions(sessions), [sessions])
+  const consented = active.filter((s) => s.consentAt).length
 
   return (
     <div className="space-y-2">
@@ -116,6 +118,25 @@ function SummaryCards({ sessions }: { sessions: TestingSession[] }) {
               ? 'belum ada data klik'
               : `rata-rata ${fmt(sum.meanError)} error per task`}{' '}
             · salah klik & salah filter
+          </p>
+        </div>
+        <div
+          className={`col-span-2 rounded-xl border p-3 shadow-sm sm:col-span-4 ${
+            active.length > 0 && consented === active.length
+              ? 'border-green-200 bg-green-50/60'
+              : 'border-amber-200 bg-amber-50/60'
+          }`}
+        >
+          <p className="text-[10px] font-medium uppercase text-slate-500">
+            Persetujuan Kesediaan
+          </p>
+          <p className="text-xl font-bold tabular-nums text-slate-800">
+            {consented}/{active.length}
+          </p>
+          <p className="text-[10px] text-slate-500">
+            sesi aktif dengan bukti centang pernyataan
+            {consented < active.length &&
+              ` · ${active.length - consented} sesi belum tercatat`}
           </p>
         </div>
       </div>
@@ -208,6 +229,17 @@ function SessionDetail({ s }: { s: TestingSession }) {
         </p>
         <p>
           <span className="text-slate-400">Selesai:</span> {formatDateTime(s.completedAt)}
+        </p>
+        <p>
+          <span className="text-slate-400">Persetujuan:</span>{' '}
+          {s.consentAt ? (
+            <span className="text-slate-700">
+              {formatDateTime(s.consentAt)}
+              <span className="ml-1 text-slate-400">({s.consentVersion ?? 'v?'})</span>
+            </span>
+          ) : (
+            <span className="text-amber-700">tidak tercatat</span>
+          )}
         </p>
         <p>
           <span className="text-slate-400">Durasi sesi:</span>{' '}
@@ -420,6 +452,22 @@ function SessionRowView({
         <span className="tabular-nums text-slate-500">
           {success}/{s.tasks.length} benar · {fmt(s.meanDuration)} s · SUS {fmt(s.susScore)}
         </span>
+
+        {s.consentAt ? (
+          <span
+            title={`Disetujui ${formatDateTime(s.consentAt)} (${s.consentVersion ?? 'v?'})`}
+            className="rounded bg-green-100 px-1.5 py-0.5 text-[9px] font-medium text-green-700"
+          >
+            ✓ setuju
+          </span>
+        ) : (
+          <span
+            title="Sesi sebelum pernyataan kesediaan ditambahkan"
+            className="rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-medium text-amber-700"
+          >
+            tanpa catatan
+          </span>
+        )}
 
         {s.interruptions > 0 && (
           <span

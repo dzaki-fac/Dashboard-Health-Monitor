@@ -1,4 +1,5 @@
 import type { TestingSession } from '../types/testing'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { getSupabase, getSupabaseAnon, TABLE_SESSIONS } from './supabaseClient'
 
 const PENDING_KEY = 'jabar.testing.pending'
@@ -23,6 +24,8 @@ export interface SessionRow {
   started_at: string
   completed_at: string
   created_at: string
+  consent_at: string | null
+  consent_version: string | null
   tasks: TestingSession['tasks']
   sus_answers: number[]
   sus_score: number
@@ -43,6 +46,8 @@ export function toRow(s: TestingSession): Omit<SessionRow, 'created_at'> {
     respondent_nim: s.respondentNim,
     started_at: s.startedAt,
     completed_at: s.completedAt,
+    consent_at: s.consentAt ?? null,
+    consent_version: s.consentVersion ?? null,
     tasks: s.tasks,
     sus_answers: [...s.susAnswers],
     sus_score: s.susScore,
@@ -64,6 +69,8 @@ export function fromRow(r: SessionRow): TestingSession {
     respondentNim: r.respondent_nim,
     startedAt: r.started_at,
     completedAt: r.completed_at,
+    consentAt: r.consent_at,
+    consentVersion: r.consent_version,
     tasks: r.tasks,
     susAnswers: r.sus_answers as TestingSession['susAnswers'],
     susScore: r.sus_score,
@@ -132,6 +139,45 @@ function friendlySaveMessage(e: unknown): string {
   return 'Belum tersimpan ke server. Jawaban tetap aman di browser ini; unduh berkas jawaban lalu kirim ke penguji.'
 }
 
+/**
+ * Kolom `consent_at` / `consent_version` baru ada setelah migrasi
+ * `0005_consent.sql` dijalankan. Bila penguji lupa menjalankannya, PostgREST
+ * menolak seluruh insert dengan `PGRST204 column tidak ditemukan` dan
+ * responden kehilangan jawaban hanya karena satu kolom catatan.
+ *
+ * Baris tanpa persetujuan dipangkas kolomnya, lalu dicoba sekali lagi. Yang
+ * hilang hanya catatan persetujuan — jawaban, skor, dan error tetap utuh.
+ */
+function isMissingConsentColumn(message: string): boolean {
+  return /consent_(at|version)/i.test(message) && /column|schema cache/i.test(message)
+}
+
+async function insertRow(
+  sb: SupabaseClient,
+  row: ReturnType<typeof toRow>,
+): Promise<{ error: { message: string } | null; dropped: boolean }> {
+  const first = await sb
+    .from(TABLE_SESSIONS)
+    .insert(row)
+    .abortSignal(AbortSignal.timeout(INSERT_TIMEOUT_MS))
+  if (!first.error) return { error: null, dropped: false }
+
+  if (row.consent_at !== null && isMissingConsentColumn(first.error.message)) {
+    if (typeof console !== 'undefined') {
+      console.error(
+        '[testing] kolom consent_* belum ada. Jalankan supabase/migrations/0005_consent.sql. ' +
+          'Jawaban tetap disimpan tanpa catatan persetujuan.',
+      )
+    }
+    const retry = await sb
+      .from(TABLE_SESSIONS)
+      .insert({ ...row, consent_at: null, consent_version: null })
+      .abortSignal(AbortSignal.timeout(INSERT_TIMEOUT_MS))
+    return { error: retry.error, dropped: !retry.error }
+  }
+  return { error: first.error, dropped: false }
+}
+
 /** simpan satu sesi; selalu buffer dulu agar tidak hilang bila jaringan mati */
 export async function insertSession(s: TestingSession): Promise<StoreResult> {
   pushPending(s)
@@ -145,13 +191,16 @@ export async function insertSession(s: TestingSession): Promise<StoreResult> {
     }
   }
   try {
-    const { error } = await sb
-      .from(TABLE_SESSIONS)
-      .insert(toRow(s))
-      .abortSignal(AbortSignal.timeout(INSERT_TIMEOUT_MS))
+    const { error, dropped } = await insertRow(sb, toRow(s))
     if (error) throw new Error(error.message)
     removePending(s.id)
-    return { saved: true, mode: 'server' }
+    return {
+      saved: true,
+      mode: 'server',
+      message: dropped
+        ? 'Tersimpan, tetapi catatan persetujuan belum bisa ditulis ke server (migrasi 0005 belum dijalankan).'
+        : undefined,
+    }
   } catch (e) {
     return { saved: false, mode: 'local', message: friendlySaveMessage(e) }
   }
@@ -169,10 +218,7 @@ export async function syncPending(): Promise<{ sent: number; failed: number }> {
   let failed = 0
   for (const s of pending) {
     try {
-      const { error } = await sb
-        .from(TABLE_SESSIONS)
-        .insert(toRow(s))
-        .abortSignal(AbortSignal.timeout(INSERT_TIMEOUT_MS))
+      const { error } = await insertRow(sb, toRow(s))
       if (error) throw new Error(error.message)
       removePending(s.id)
       sent++

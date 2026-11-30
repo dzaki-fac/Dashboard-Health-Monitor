@@ -143,7 +143,14 @@ function TestingBody() {
           />
         )}
 
-        {t.step === 'intro' && <IntroScreen nama={t.nama} onStart={t.beginTasks} />}
+        {t.step === 'intro' && (
+          <IntroScreen
+            nama={t.nama}
+            consent={t.consent}
+            onConsentChange={t.setConsent}
+            onStart={t.beginTasks}
+          />
+        )}
 
         {/*
          * Diagram hanya dirender setelah responden menekan Mulai. Sebelum itu

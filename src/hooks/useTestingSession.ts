@@ -20,6 +20,7 @@ import {
 } from '../lib/testingErrors'
 import { susScore, toSusAnswers, isCompleteSus } from '../lib/sus'
 import { insertSession } from '../lib/testingStore'
+import { CONSENT_VERSION } from '../lib/testingConsent'
 import { clearDraft, readDraft, writeDraft, type TestingDraft } from '../lib/testingDraft'
 import { DEFAULT_FILTERS, type Filters } from './useFilters'
 import type {
@@ -44,6 +45,8 @@ interface Boot {
   nama: string
   nim: string
   startedAt: string
+  /** ISO waktu centang persetujuan (null = belum dicentang) */
+  consentAt: string | null
   taskIndex: number
   results: TaskResult[]
   susAnswers: number[]
@@ -57,6 +60,7 @@ const EMPTY_BOOT: Boot = {
   nama: '',
   nim: '',
   startedAt: new Date().toISOString(),
+  consentAt: null,
   taskIndex: 0,
   results: [],
   susAnswers: Array(10).fill(0),
@@ -109,6 +113,7 @@ function readBoot(): Boot {
     nama: d.nama,
     nim: d.nim,
     startedAt: d.startedAt,
+    consentAt: d.consentAt ?? null,
     taskIndex: finishedTasks ? TASKS.length - 1 : nextIndex,
     results: capped,
     susAnswers: d.susAnswers?.length === 10 ? d.susAnswers : Array(10).fill(0),
@@ -152,6 +157,13 @@ export function useTestingSession(
   const [results, setResults] = useState<TaskResult[]>(boot.results)
   const [susAnswers, setSusAnswers] = useState<number[]>(boot.susAnswers)
   const [startedAt, setStartedAt] = useState<string>(boot.startedAt)
+  /**
+   * Waktu centang pernyataan kesediaan. Disimpan terpisah dari `startedAt`
+   * karena persetujuan bisa sudah diberikan di layar pengantar sebelum task
+   * pertama berjalan.
+   */
+  const [consentAt, setConsentAt] = useState<string | null>(boot.consentAt)
+  const consent = consentAt !== null
   const [interruptions, setInterruptions] = useState(boot.interruptions)
   const [notice, setNotice] = useState<string | null>(boot.notice)
   /**
@@ -188,6 +200,7 @@ export function useTestingSession(
       nama: nama.trim(),
       nim: nim.trim(),
       startedAt,
+      consentAt,
       taskIndex,
       results,
       susAnswers,
@@ -197,7 +210,7 @@ export function useTestingSession(
       updatedAt: new Date().toISOString(),
     }
     writeDraft(draft)
-  }, [step, nama, nim, startedAt, taskIndex, results, susAnswers, running, interruptions])
+  }, [step, nama, nim, startedAt, consentAt, taskIndex, results, susAnswers, running, interruptions])
 
   /**
    * Jalankan timer task. `Date.now()` cukup karena hanya selisih pendek yang
@@ -322,6 +335,8 @@ export function useTestingSession(
       respondentNim: nim.trim(),
       startedAt,
       completedAt,
+      consentAt,
+      consentVersion: consentAt ? CONSENT_VERSION : null,
       tasks: results,
       susAnswers: toSusAnswers(susAnswers),
       susScore: score,
@@ -340,7 +355,7 @@ export function useTestingSession(
     setFinalSession(session)
     setStep('done')
     clearDraft()
-  }, [nama, nim, results, startedAt, susAnswers, interruptions])
+  }, [nama, nim, results, startedAt, consentAt, susAnswers, interruptions])
 
   /* ------------------------------ guard ------------------------------ */
 
@@ -354,7 +369,18 @@ export function useTestingSession(
     setStep('intro')
   }, [nama, nim])
 
+  /**
+   * Centang/lepas pernyataan kesediaan. Waktu dicatat saat pertama kali
+   * dicentang; melepas centang menghapusnya supaya tidak ada catatan
+   * persetujuan untuk responden yang membatalkan.
+   */
+  const setConsent = useCallback((checked: boolean) => {
+    setConsentAt(checked ? new Date().toISOString() : null)
+  }, [])
+
   const beginTasks = useCallback(() => {
+    // pengaman: jangan biarkan task berjalan tanpa catatan persetujuan
+    if (consentAt === null) return
     setStep('task')
     setTaskIndex(0)
     setResults([])
@@ -362,7 +388,7 @@ export function useTestingSession(
     resetTaskState()
     resetFilters()
     clearDraft()
-  }, [resetTaskState, resetFilters])
+  }, [consentAt, resetTaskState, resetFilters])
 
   /** buang draft lama dan mulai dari form identitas */
   const discardAndRestart = useCallback(() => {
@@ -376,6 +402,7 @@ export function useTestingSession(
     setInterruptions(0)
     setNotice(null)
     setStartedAt(new Date().toISOString())
+    setConsentAt(null)
     setStartMs(null)
     setAnswer({})
     setFinalSession(null)
@@ -416,10 +443,15 @@ export function useTestingSession(
     ambiguous,
     notice,
     interruptions,
+    /** true bila pernyataan kesediaan sudah dicentang */
+    consent,
+    /** ISO waktu centang persetujuan; null = belum dicentang */
+    consentAt,
     /** ringkasan klik & salah klik pada task berjalan (untuk indikator di panel) */
     clickSummary,
     // aksi
     startSession,
+    setConsent,
     beginTasks,
     startTask,
     registerChartClick,

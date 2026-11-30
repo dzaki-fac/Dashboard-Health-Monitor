@@ -288,8 +288,11 @@ jujur: kode berbeda = salah.
 
 1. **Identitas** — Nama + NIM (tepat 14 digit angka).
 2. **Pengantar** — ringkasan dashboard satu paragraf (isi data, keenam diagram
-   termasuk **kualitas data**, arti `zero_suspected`, dan perilaku filter) serta
-   peraturan pengujian.
+   termasuk **kualitas data**, arti `zero_suspected`, dan perilaku filter),
+   peraturan pengujian, lalu **pernyataan kesediaan** yang wajib dicentang.
+   Tombol **Mulai** nonaktif sampai kotak itu dicentang; waktu centang
+   (`consent_at`) dan versi kalimatnya (`consent_version`) ikut tersimpan
+   sebagai bukti untuk lampiran etika. Tanpa jeda waktu dan tanpa syarat scroll.
 3. **Task** — panel soal **menempel di atas filter global** dan tetap terbaca saat
    halaman digulir. Sebelum menekan **Mulai** hanya teks soal yang tampil;
    keenam diagram baru dirender setelah timer berjalan, jadi jawaban tidak bisa
@@ -314,6 +317,23 @@ berjalan menandai task itu **terputus** (`interrupted`, dihitung gagal) dan
 melanjutkan ke task berikutnya — persis aturan di layar pengantar. Jumlah
 interupsi ikut tersimpan dan tampil di panel admin.
 
+### Persetujuan responden
+
+Kalimat dan versinya ada di satu tempat, `src/lib/testingConsent.ts`. Bila
+redaksinya diubah, naikkan `CONSENT_VERSION`; sesi lama tetap terbaca dengan
+versi yang tercatat saat itu.
+
+Sesi yang ada **sebelum** fitur ini ditambahkan diisi oleh migrasi
+`0005_consent.sql` sebagai `consent_version = 'v1-backfill'` dengan
+`consent_at = started_at`. Tujuannya agar laporan tidak mengklaim responden
+mencentang sesuatu yang belum pernah ditampilkan — bedakan keduanya saat menulis
+metodologi.
+
+Bila migrasi itu belum dijalankan, insert tetap berhasil tetapi catatan
+persetujuan dibuang otomatis (`insertRow` di `src/lib/testingStore.ts`) dan
+pesan di layar penutup menyebutkan bahwa migrasi belum dijalankan. Jawaban
+responden tidak pernah hilang karena satu kolom catatan.
+
 ## Supabase (penyimpanan hasil pengujian)
 
 Modul tetap berjalan tanpa Supabase. Untuk menyimpan terpusat:
@@ -324,7 +344,9 @@ Modul tetap berjalan tanpa Supabase. Untuk menyimpan terpusat:
    pernah memakai versi lama cukup menjalankan `0003_insert_authenticated.sql`
    (menambah izin INSERT untuk role `authenticated`) lalu
    `0004_six_tasks.sql` (mengizinkan sesi 6 task; tanpa itu penyimpanan
-   ditolak `new row violates row-level security policy`).
+   ditolak `new row violates row-level security policy`), lalu
+   `0005_consent.sql` (menambah kolom `consent_at`/`consent_version` dan
+   mengisi sesi lama sebagai `v1-backfill`).
 3. **Authentication → Users → Add user**: buat akun penguji (email + password).
 4. Ganti email contoh di dalam migrasi (`testing_admins`) dengan email penguji
    tersebut, lalu jalankan ulang baris `insert` itu saja.

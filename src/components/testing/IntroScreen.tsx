@@ -1,4 +1,5 @@
-import { Monitor, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, Monitor, ShieldCheck } from 'lucide-react'
+import { CONSENT_TEXT } from '../../lib/testingConsent'
 
 const RULES = [
   'Disarankan mengerjakan di laptop, bukan ponsel, karena peta dan panel tren jauh lebih jelas di layar lebar. Ini saran, bukan keharusan.',
@@ -12,10 +13,21 @@ const RULES = [
 ]
 
 /**
- * Layar pengantar: ringkasan dashboard + peraturan pengujian.
- * Tombol lanjut langsung aktif (tanpa jeda / syarat scroll).
+ * Layar pengantar: ringkasan dashboard + peraturan pengujian + pernyataan
+ * kesediaan. Tombol Mulai mati sampai pernyataan dicentang, tetapi tetap tanpa
+ * jeda waktu dan tanpa syarat scroll.
  */
-export function IntroScreen({ nama, onStart }: { nama: string; onStart: () => void }) {
+export function IntroScreen({
+  nama,
+  consent,
+  onConsentChange,
+  onStart,
+}: {
+  nama: string
+  consent: boolean
+  onConsentChange: (checked: boolean) => void
+  onStart: () => void
+}) {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <header className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -72,13 +84,35 @@ export function IntroScreen({ nama, onStart }: { nama: string; onStart: () => vo
         </p>
       </section>
 
-      <div className="flex justify-end">
+      <section className="rounded-xl border border-brand-200 bg-white p-4 shadow-sm">
+        <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
+          <ShieldCheck className="h-4 w-4 text-brand-700" /> Pernyataan kesediaan
+        </h3>
+        <label className="mt-2 flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+          <input
+            type="checkbox"
+            checked={consent}
+            onChange={(e) => onConsentChange(e.target.checked)}
+            className="mt-0.5 h-4 w-4 shrink-0 accent-brand-700"
+          />
+          <span className="text-xs leading-relaxed text-slate-700">{CONSENT_TEXT}</span>
+        </label>
+      </section>
+
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {!consent && (
+          <span className="flex items-center gap-1.5 text-[11px] text-amber-700">
+            <AlertTriangle className="h-3.5 w-3.5" /> Centang pernyataan kesediaan di atas
+            untuk melanjutkan.
+          </span>
+        )}
         <button
           type="button"
           onClick={onStart}
-          className="rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-800"
+          disabled={!consent}
+          className="rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-brand-700"
         >
-          Saya sudah membaca, mulai
+          Mulai
         </button>
       </div>
     </div>
