@@ -20,7 +20,6 @@ import {
 } from '../lib/testingErrors'
 import { susScore, toSusAnswers, isCompleteSus } from '../lib/sus'
 import { insertSession } from '../lib/testingStore'
-import { CONSENT_VERSION } from '../lib/testingConsent'
 import { clearDraft, readDraft, writeDraft, type TestingDraft } from '../lib/testingDraft'
 import { DEFAULT_FILTERS, type Filters } from './useFilters'
 import type {
@@ -336,7 +335,6 @@ export function useTestingSession(
       startedAt,
       completedAt,
       consentAt,
-      consentVersion: consentAt ? CONSENT_VERSION : null,
       tasks: results,
       susAnswers: toSusAnswers(susAnswers),
       susScore: score,

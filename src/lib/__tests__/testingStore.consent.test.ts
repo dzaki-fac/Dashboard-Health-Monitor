@@ -43,7 +43,6 @@ vi.mock('../supabaseClient', () => ({
 }))
 
 const { insertSession, readPending, writePending } = await import('../testingStore')
-const { CONSENT_VERSION } = await import('../testingConsent')
 import type { TestingSession } from '../../types/testing'
 
 function session(over: Partial<TestingSession> = {}): TestingSession {
@@ -54,7 +53,6 @@ function session(over: Partial<TestingSession> = {}): TestingSession {
     startedAt: '2026-11-30T01:00:00.000Z',
     completedAt: '2026-11-30T01:10:00.000Z',
     consentAt: '2026-11-30T00:59:00.000Z',
-    consentVersion: CONSENT_VERSION,
     tasks: [],
     susAnswers: [4, 2, 4, 2, 4, 2, 4, 2, 4, 2],
     susScore: 55,
@@ -80,7 +78,7 @@ describe('insertSession — kolom consent_* belum ada', () => {
     expect(calls[0].row.consent_at).toBe('2026-11-30T00:59:00.000Z')
   })
 
-  it('mencoba ulang tanpa consent_* dan tetap menyimpan jawaban', async () => {
+  it('mencoba ulang tanpa consent_at dan tetap menyimpan jawaban', async () => {
     responses = [
       { message: "Could not find the 'consent_at' column of 'testing_sessions' in the schema cache" },
       null,
@@ -89,7 +87,6 @@ describe('insertSession — kolom consent_* belum ada', () => {
 
     expect(calls).toHaveLength(2)
     expect(calls[1].row.consent_at).toBeNull()
-    expect(calls[1].row.consent_version).toBeNull()
     // jawaban & skor tidak ikut dibuang
     expect(calls[1].row.respondent_nim).toBe('21012345678903')
     expect(calls[1].row.sus_score).toBe(55)
@@ -113,7 +110,7 @@ describe('insertSession — kolom consent_* belum ada', () => {
 
   it('sesi tanpa persetujuan tidak mencoba ulang sama sekali', async () => {
     responses = [{ message: "Could not find the 'consent_at' column" }]
-    await insertSession(session({ consentAt: null, consentVersion: null }))
+    await insertSession(session({ consentAt: null }))
     expect(calls).toHaveLength(1)
   })
 })

@@ -291,8 +291,8 @@ jujur: kode berbeda = salah.
    termasuk **kualitas data**, arti `zero_suspected`, dan perilaku filter),
    peraturan pengujian, lalu **pernyataan kesediaan** yang wajib dicentang.
    Tombol **Mulai** nonaktif sampai kotak itu dicentang; waktu centang
-   (`consent_at`) dan versi kalimatnya (`consent_version`) ikut tersimpan
-   sebagai bukti untuk lampiran etika. Tanpa jeda waktu dan tanpa syarat scroll.
+   (`consent_at`) ikut tersimpan sebagai bukti untuk lampiran etika. Tanpa
+   jeda waktu dan tanpa syarat scroll.
 3. **Task** — panel soal **menempel di atas filter global** dan tetap terbaca saat
    halaman digulir. Sebelum menekan **Mulai** hanya teks soal yang tampil;
    keenam diagram baru dirender setelah timer berjalan, jadi jawaban tidak bisa
@@ -319,20 +319,20 @@ interupsi ikut tersimpan dan tampil di panel admin.
 
 ### Persetujuan responden
 
-Kalimat dan versinya ada di satu tempat, `src/lib/testingConsent.ts`. Bila
-redaksinya diubah, naikkan `CONSENT_VERSION`; sesi lama tetap terbaca dengan
-versi yang tercatat saat itu.
+Kalimatnya ada di satu tempat, `src/lib/testingConsent.ts`. Yang dicatat per
+sesi hanya waktu centangnya (`consent_at`); tidak ada penomoran versi karena
+semua responden menyetujui kalimat yang sama.
 
 Sesi yang ada **sebelum** pernyataan ini ditambahkan tetap dicatat setuju oleh
-migrasi `0005_consent.sql`: `consent_at = started_at` dan
-`consent_version = 'v1'`, sama dengan sesi baru. Persetujuan responden lama
-memang sudah diberikan, hanya pernyataannya belum sempat tampil di aplikasi.
+migrasi `0005_consent.sql`: `consent_at = started_at`, sama seperti sesi baru.
+Persetujuan responden lama memang sudah diberikan, hanya pernyataannya belum
+sempat tampil di aplikasi.
 
 Bukti centang ikut terbawa ke semua jalur ekspor: baris **Persetujuan** dan
 kalimat lengkap yang disetujui tampil di detail sesi (dan di "Salin detail"),
-sementara CSV mendapat empat kolom di akhir: `consent` (1/0), `consent_at`,
-`consent_version`, dan `consent_text` berisi kalimat yang disetujui. Kolom lama
-tidak bergeser, jadi template Excel yang sudah ada tetap terbaca.
+sementara CSV mendapat tiga kolom di akhir: `consent` (1/0), `consent_at`, dan
+`consent_text` berisi kalimat yang disetujui. Kolom lama tidak bergeser, jadi
+template Excel yang sudah ada tetap terbaca.
 
 Bila migrasi itu belum dijalankan, insert tetap berhasil tetapi catatan
 persetujuan dibuang otomatis (`insertRow` di `src/lib/testingStore.ts`) dan
@@ -350,8 +350,8 @@ Modul tetap berjalan tanpa Supabase. Untuk menyimpan terpusat:
    (menambah izin INSERT untuk role `authenticated`) lalu
    `0004_six_tasks.sql` (mengizinkan sesi 6 task; tanpa itu penyimpanan
    ditolak `new row violates row-level security policy`), lalu
-   `0005_consent.sql` (menambah kolom `consent_at`/`consent_version` dan
-   mencatat persetujuan sesi lama dengan versi `v1`).
+   `0005_consent.sql` (menambah kolom `consent_at` dan mencatat persetujuan
+   sesi lama).
 3. **Authentication → Users → Add user**: buat akun penguji (email + password).
 4. Ganti email contoh di dalam migrasi (`testing_admins`) dengan email penguji
    tersebut, lalu jalankan ulang baris `insert` itu saja.

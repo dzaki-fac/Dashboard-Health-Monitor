@@ -237,7 +237,6 @@ function SessionDetail({ s }: { s: TestingSession }) {
             <span className="text-slate-700">
               <strong className="text-green-700">✓ bersedia</strong> ·{' '}
               {formatDateTime(s.consentAt)}
-              <span className="ml-1 text-slate-400">({s.consentVersion ?? 'v?'})</span>
             </span>
           ) : (
             <span className="text-amber-700">tidak tercatat</span>
@@ -465,7 +464,7 @@ function SessionRowView({
 
         {s.consentAt ? (
           <span
-            title={`Disetujui ${formatDateTime(s.consentAt)} (${s.consentVersion ?? 'v?'})`}
+            title={`Disetujui ${formatDateTime(s.consentAt)}`}
             className="rounded bg-green-100 px-1.5 py-0.5 text-[9px] font-medium text-green-700"
           >
             ✓ setuju

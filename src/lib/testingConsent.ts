@@ -1,14 +1,11 @@
 /**
  * Pernyataan kesediaan (informed consent) untuk pengujian kinerja.
  *
- * Teks dan versinya disimpan di satu tempat supaya panel admin bisa
- * menampilkan kalimat yang benar-benar disetujui responden, bukan teks dari
- * build terbaru. Bila kalimatnya diubah, naikkan `CONSENT_VERSION` (mis. v2):
- * sesi lama tetap terbaca dengan versi yang tercatat saat itu.
+ * Teks disimpan di satu tempat supaya panel admin bisa menampilkan kalimat
+ * yang benar-benar disetujui responden. Yang dicatat per sesi hanya waktu
+ * centangnya; tidak ada penomoran versi karena semua responden menyetujui
+ * kalimat yang sama.
  */
-
-/** versi teks yang dipakai semua sesi */
-export const CONSENT_VERSION = 'v1'
 
 /** kalimat persetujuan yang ditampilkan di layar pengantar */
 export const CONSENT_TEXT =

@@ -158,7 +158,7 @@ export function sessionDetailText(s: TestingSession): string {
   lines.push(
     `Persetujuan : ${
       s.consentAt
-        ? `SETUJU · dicentang ${formatDateTime(s.consentAt)} (${s.consentVersion ?? 'v?'})`
+        ? `SETUJU · dicentang ${formatDateTime(s.consentAt)}`
         : 'tidak tercatat'
     }`,
   )

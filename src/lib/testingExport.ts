@@ -39,7 +39,6 @@ export const CSV_HEADER = [
   'excluded_reason',
   'consent',
   'consent_at',
-  'consent_version',
   'consent_text',
 ] as const
 
@@ -115,7 +114,6 @@ export function sessionsToCsv(
           s.excludedReason ?? '',
           s.consentAt ? '1' : '0',
           s.consentAt ?? '',
-          s.consentVersion ?? '',
           s.consentAt ? CONSENT_TEXT : '',
         ]
           .map(escapeCsv)
