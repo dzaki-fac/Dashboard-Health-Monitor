@@ -32,3 +32,8 @@ update public.testing_sessions
 create index if not exists testing_sessions_consent_idx
   on public.testing_sessions (consent_at)
   where consent_at is null;
+
+-- PostgREST menyimpan cache skema. Tanpa ini, insert bisa tetap gagal dengan
+-- `PGRST204 could not find the 'consent_at' column ... in the schema cache`
+-- sampai project di-restart. Perintah di bawah memaksa cache dimuat ulang.
+notify pgrst, 'reload schema';

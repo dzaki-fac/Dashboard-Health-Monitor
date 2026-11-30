@@ -381,6 +381,10 @@ export function useTestingSession(
   const beginTasks = useCallback(() => {
     // pengaman: jangan biarkan task berjalan tanpa catatan persetujuan
     if (consentAt === null) return
+    // `startedAt` dicatat di sini, bukan saat masuk layar pengantar: tugas baru
+    // benar-benar dimulai setelah Mulai, sehingga waktu persetujuan selalu
+    // mendahului pengumpulan data dan durasi sesi tidak memuat waktu membaca.
+    setStartedAt(new Date().toISOString())
     setStep('task')
     setTaskIndex(0)
     setResults([])
