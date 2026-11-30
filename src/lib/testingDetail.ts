@@ -3,6 +3,7 @@ import { regionLabel } from './regionLookup'
 import { SUS_ITEMS } from './sus'
 import { TASKS, TARGET_SEC } from './testingTasks'
 import { sessionErrorStats } from './testingErrors'
+import { CONSENT_TEXT } from './testingConsent'
 import { JENIS_LABEL } from '../types'
 
 /** angka gaya Indonesia: 5.284 · 9,46 */
@@ -157,10 +158,11 @@ export function sessionDetailText(s: TestingSession): string {
   lines.push(
     `Persetujuan : ${
       s.consentAt
-        ? `${formatDateTime(s.consentAt)} (${s.consentVersion ?? 'v?'})`
+        ? `SETUJU · dicentang ${formatDateTime(s.consentAt)} (${s.consentVersion ?? 'v?'})`
         : 'tidak tercatat'
     }`,
   )
+  if (s.consentAt) lines.push(`Pernyataan  : "${CONSENT_TEXT}"`)
   lines.push(
     `Task benar  : ${s.tasks.filter((t) => t.isSuccess).length}/${s.tasks.length}` +
       ` · Completion ${num(s.completionRate * 100, 1)}%`,

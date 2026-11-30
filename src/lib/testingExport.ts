@@ -1,4 +1,5 @@
 import type { TestingSession } from '../types/testing'
+import { CONSENT_TEXT } from './testingConsent'
 import { TASKS } from './testingTasks'
 
 /** urutan kolom CSV — dipakai juga oleh test */
@@ -36,8 +37,10 @@ export const CSV_HEADER = [
   'sus_q10',
   'excluded',
   'excluded_reason',
+  'consent',
   'consent_at',
   'consent_version',
+  'consent_text',
 ] as const
 
 /** escape sel CSV: kutip bila mengandung pemisah/kutip/baris baru */
@@ -110,8 +113,10 @@ export function sessionsToCsv(
           ...s.susAnswers.map((n) => String(n)),
           s.excludedAt ? '1' : '0',
           s.excludedReason ?? '',
+          s.consentAt ? '1' : '0',
           s.consentAt ?? '',
           s.consentVersion ?? '',
+          s.consentAt ? CONSENT_TEXT : '',
         ]
           .map(escapeCsv)
           .join(','),

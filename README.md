@@ -328,6 +328,12 @@ migrasi `0005_consent.sql`: `consent_at = started_at` dan
 `consent_version = 'v1'`, sama dengan sesi baru. Persetujuan responden lama
 memang sudah diberikan, hanya pernyataannya belum sempat tampil di aplikasi.
 
+Bukti centang ikut terbawa ke semua jalur ekspor: baris **Persetujuan** dan
+kalimat lengkap yang disetujui tampil di detail sesi (dan di "Salin detail"),
+sementara CSV mendapat empat kolom di akhir: `consent` (1/0), `consent_at`,
+`consent_version`, dan `consent_text` berisi kalimat yang disetujui. Kolom lama
+tidak bergeser, jadi template Excel yang sudah ada tetap terbaca.
+
 Bila migrasi itu belum dijalankan, insert tetap berhasil tetapi catatan
 persetujuan dibuang otomatis (`insertRow` di `src/lib/testingStore.ts`) dan
 pesan di layar penutup menyebutkan bahwa migrasi belum dijalankan. Jawaban

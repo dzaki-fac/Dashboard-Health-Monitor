@@ -71,30 +71,36 @@ describe('persetujuan — penyimpanan & ekspor', () => {
     expect(fromRow(row as SessionRow).consentAt).toBeNull()
   })
 
-  it('CSV punya dua kolom persetujuan di akhir tanpa menggeser kolom lama', () => {
-    expect(CSV_HEADER.indexOf('consent_at')).toBe(CSV_HEADER.length - 2)
-    expect(CSV_HEADER.indexOf('consent_version')).toBe(CSV_HEADER.length - 1)
+  it('CSV punya tiga kolom persetujuan di akhir tanpa menggeser kolom lama', () => {
+    expect(CSV_HEADER.indexOf('consent_at')).toBe(CSV_HEADER.length - 3)
+    expect(CSV_HEADER.indexOf('consent_version')).toBe(CSV_HEADER.length - 2)
+    expect(CSV_HEADER.indexOf('consent_text')).toBe(CSV_HEADER.length - 1)
     // kolom lama tetap di posisi semula
     expect(CSV_HEADER.indexOf('respondent_nim')).toBe(3)
-    expect(CSV_HEADER.indexOf('excluded_reason')).toBe(CSV_HEADER.indexOf('consent_at') - 1)
+    expect(CSV_HEADER.indexOf('excluded_reason')).toBe(CSV_HEADER.indexOf('consent') - 1)
   })
 
   it('nilai persetujuan ikut tertulis di baris CSV', () => {
     const csv = sessionsToCsv([session()])
     const cells = csv.split('\r\n')[1].split(',')
+    expect(cells[CSV_HEADER.indexOf('consent')]).toBe('1')
     expect(cells[CSV_HEADER.indexOf('consent_at')]).toBe('2026-11-30T00:59:00.000Z')
     expect(cells[CSV_HEADER.indexOf('consent_version')]).toBe('v1')
+    // kalimat lengkap ikut diekspor (kolom terakhir, aman dari pemisah)
+    expect(csv).toContain('paksaan dari pihak mana pun')
+    expect(csv).toContain('selama proses pengujian berlangsung')
   })
 
   it('sesi tanpa persetujuan menulis sel kosong, bukan "null"', () => {
     const csv = sessionsToCsv([session({ consentAt: null, consentVersion: null })])
     const cells = csv.split('\r\n')[1].split(',')
+    expect(cells[CSV_HEADER.indexOf('consent')]).toBe('0')
     expect(cells[CSV_HEADER.indexOf('consent_at')]).toBe('')
     expect(cells[CSV_HEADER.indexOf('consent_version')]).toBe('')
+    expect(cells[CSV_HEADER.indexOf('consent_text')]).toBe('')
   })
 
-  it('JSON lama tanpa field persetujuan tetap bisa diimpor', () => {
-    const legacy = session()
+  it('JSON lama tanpa field persetujuan tetap bisa diimpor', () => {    const legacy = session()
     delete legacy.consentAt
     delete legacy.consentVersion
     const parsed = parseSessionsJson(sessionsToJson([legacy]))

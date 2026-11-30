@@ -33,6 +33,7 @@ import {
   susDetail,
 } from '../lib/testingDetail'
 import { sessionErrorStats } from '../lib/testingErrors'
+import { CONSENT_TEXT } from '../lib/testingConsent'
 import { getSupabase } from '../lib/supabaseClient'
 import { SUS_MIN_SCORE } from '../lib/sus'
 import { TARGET_SEC } from '../lib/testingTasks'
@@ -234,11 +235,20 @@ function SessionDetail({ s }: { s: TestingSession }) {
           <span className="text-slate-400">Persetujuan:</span>{' '}
           {s.consentAt ? (
             <span className="text-slate-700">
+              <strong className="text-green-700">✓ bersedia</strong> ·{' '}
               {formatDateTime(s.consentAt)}
               <span className="ml-1 text-slate-400">({s.consentVersion ?? 'v?'})</span>
             </span>
           ) : (
             <span className="text-amber-700">tidak tercatat</span>
+          )}
+        </p>
+        <p className="sm:col-span-2">
+          <span className="text-slate-400">Pernyataan yang disetujui:</span>{' '}
+          {s.consentAt ? (
+            <span className="italic text-slate-600">“{CONSENT_TEXT}”</span>
+          ) : (
+            <span className="text-slate-400">—</span>
           )}
         </p>
         <p>
