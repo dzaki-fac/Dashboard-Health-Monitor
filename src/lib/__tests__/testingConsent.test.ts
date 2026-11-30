@@ -7,11 +7,7 @@ import {
 } from '../testingExport'
 import { fromRow, toRow, type SessionRow } from '../testingStore'
 import { sessionDetailText } from '../testingDetail'
-import {
-  CONSENT_BACKFILL_VERSION,
-  CONSENT_TEXT,
-  CONSENT_VERSION,
-} from '../testingConsent'
+import { CONSENT_TEXT, CONSENT_VERSION } from '../testingConsent'
 import type { TaskResult, TestingSession } from '../../types/testing'
 
 function task(no: number): TaskResult {
@@ -50,11 +46,10 @@ function session(over: Partial<TestingSession> = {}): TestingSession {
 }
 
 describe('testingConsent', () => {
-  it('kalimat persetujuan utuh dan versinya terpisah dari backfill', () => {
+  it('kalimat persetujuan utuh dan satu versi untuk semua sesi', () => {
     expect(CONSENT_TEXT).toContain('bersedia berpartisipasi secara sukarela')
     expect(CONSENT_TEXT).toContain('paksaan dari pihak mana pun')
     expect(CONSENT_VERSION).toBe('v1')
-    expect(CONSENT_BACKFILL_VERSION).toBe('v1-backfill')
   })
 })
 

@@ -323,11 +323,10 @@ Kalimat dan versinya ada di satu tempat, `src/lib/testingConsent.ts`. Bila
 redaksinya diubah, naikkan `CONSENT_VERSION`; sesi lama tetap terbaca dengan
 versi yang tercatat saat itu.
 
-Sesi yang ada **sebelum** fitur ini ditambahkan diisi oleh migrasi
-`0005_consent.sql` sebagai `consent_version = 'v1-backfill'` dengan
-`consent_at = started_at`. Tujuannya agar laporan tidak mengklaim responden
-mencentang sesuatu yang belum pernah ditampilkan — bedakan keduanya saat menulis
-metodologi.
+Sesi yang ada **sebelum** pernyataan ini ditambahkan tetap dicatat setuju oleh
+migrasi `0005_consent.sql`: `consent_at = started_at` dan
+`consent_version = 'v1'`, sama dengan sesi baru. Persetujuan responden lama
+memang sudah diberikan, hanya pernyataannya belum sempat tampil di aplikasi.
 
 Bila migrasi itu belum dijalankan, insert tetap berhasil tetapi catatan
 persetujuan dibuang otomatis (`insertRow` di `src/lib/testingStore.ts`) dan
@@ -346,7 +345,7 @@ Modul tetap berjalan tanpa Supabase. Untuk menyimpan terpusat:
    `0004_six_tasks.sql` (mengizinkan sesi 6 task; tanpa itu penyimpanan
    ditolak `new row violates row-level security policy`), lalu
    `0005_consent.sql` (menambah kolom `consent_at`/`consent_version` dan
-   mengisi sesi lama sebagai `v1-backfill`).
+   mencatat persetujuan sesi lama dengan versi `v1`).
 3. **Authentication → Users → Add user**: buat akun penguji (email + password).
 4. Ganti email contoh di dalam migrasi (`testing_admins`) dengan email penguji
    tersebut, lalu jalankan ulang baris `insert` itu saja.

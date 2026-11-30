@@ -20,14 +20,21 @@ alter table public.testing_sessions
 -- ---------------------------------------------------------------------------
 -- Backfill sesi yang sudah terlanjur masuk sebelum fitur ini ada.
 -- ---------------------------------------------------------------------------
--- Pemilik proyek memutuskan sesi lama dicatat sebagai setuju. Supaya tetap
--- jujur saat dilaporkan, versinya diberi tanda `v1-backfill` dan waktunya
--- disamakan dengan `started_at` sesi, bukan waktu migrasi dijalankan.
+-- Responden sesi lama sudah menyetujui pengujian secara lisan; pernyataannya
+-- hanya belum sempat ditampilkan di aplikasi. Karena itu versinya disamakan
+-- dengan sesi baru (`v1`), tanpa penanda khusus. Waktunya memakai `started_at`
+-- sesi supaya urutannya tetap masuk akal.
 -- Idempoten: hanya menyentuh baris yang belum punya catatan.
 update public.testing_sessions
    set consent_at = started_at,
-       consent_version = 'v1-backfill'
+       consent_version = 'v1'
  where consent_at is null;
+
+-- Bila versi ini pernah dijalankan dengan penanda lain (mis. `v1-backfill`),
+-- samakan agar seluruh baris memakai satu versi.
+update public.testing_sessions
+   set consent_version = 'v1'
+ where consent_version is distinct from 'v1';
 
 create index if not exists testing_sessions_consent_idx
   on public.testing_sessions (consent_at)

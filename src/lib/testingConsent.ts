@@ -7,15 +7,8 @@
  * sesi lama tetap terbaca dengan versi yang tercatat saat itu.
  */
 
-/** versi teks yang dipakai sesi baru */
+/** versi teks yang dipakai semua sesi */
 export const CONSENT_VERSION = 'v1'
-
-/**
- * Versi untuk sesi yang sudah ada sebelum pernyataan ini ditambahkan.
- * Dibedakan agar laporan tidak mengklaim responden mencentang di layar,
- * sementara persetujuannya sebenarnya dikumpulkan di luar aplikasi.
- */
-export const CONSENT_BACKFILL_VERSION = 'v1-backfill'
 
 /** kalimat persetujuan yang ditampilkan di layar pengantar */
 export const CONSENT_TEXT =

@@ -117,7 +117,7 @@ export interface TestingSession {
    * `null`/tidak ada = sesi sebelum fitur persetujuan ditambahkan.
    */
   consentAt?: string | null
-  /** versi kalimat persetujuan, mis. `v1` atau `v1-backfill` */
+  /** versi kalimat persetujuan, mis. `v1` */
   consentVersion?: string | null
   tasks: TaskResult[]
   susAnswers: SusAnswers
